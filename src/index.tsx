@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { hostFrameStyle } from './host-style';
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.8';
+const VERSION = '1.0.9';
 
 const DAY_MAP = { SU: 0, MO: 1, TU: 2, WE: 3, TH: 4, FR: 5, SA: 6 };
 
@@ -189,6 +189,7 @@ export default function TickTickHabits({ config = {}, style = {} }) {
       const doneList = [];
       const dueList = [];
       const weeklyList = [];
+      const activeItems = [];
 
       active.forEach((h) => {
         const todayCheck = checkinMap[h.id];
@@ -206,15 +207,19 @@ export default function TickTickHabits({ config = {}, style = {} }) {
           doneToday,
         };
 
-        if (doneToday) doneList.push(item);
-
-        if (!doneToday && isScheduledToday(h, today) && showDue) {
+        if (doneToday) {
+          doneList.push(item);
+          activeItems.push(item);
+        } else if (isScheduledToday(h, today) && showDue) {
           dueList.push(item);
-        } else if (!doneToday && isWeeklyTimes(h) && showWeekly) {
+          activeItems.push(item);
+        } else if (isWeeklyTimes(h) && showWeekly) {
           const need = weeklyTimes(h);
           const have = weekCount[h.id] || 0;
           if (have < need) {
-            weeklyList.push({ ...item, have, need });
+            const withCount = { ...item, have, need };
+            weeklyList.push(withCount);
+            activeItems.push(withCount);
           }
         }
       });
@@ -223,7 +228,7 @@ export default function TickTickHabits({ config = {}, style = {} }) {
       setDue(dueList);
       setWeekly(weeklyList);
 
-      const all = [...dueList, ...weeklyList, ...doneList];
+      const all = activeItems;
       const grouped = {};
       all.forEach((item) => {
         const key = item.sectionId || 'other';

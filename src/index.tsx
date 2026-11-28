@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { hostFrameStyle } from './host-style';
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.7';
+const VERSION = '1.0.8';
 
 const DAY_MAP = { SU: 0, MO: 1, TU: 2, WE: 3, TH: 4, FR: 5, SA: 6 };
 
@@ -274,10 +274,14 @@ export default function TickTickHabits({ config = {}, style = {} }) {
       key={item.id}
       style={{
         display: 'flex',
-        alignItems: 'center',
+        alignItems: 'flex-start',
         gap: 8,
-        padding: '5px 4px',
+        padding: '7px 8px',
+        marginBottom: 6,
         fontSize: '0.9em',
+        lineHeight: 1.3,
+        borderRadius: 6,
+        background: 'rgba(255,255,255,0.05)',
         opacity: checked ? 0.45 : 1,
         color: checked ? 'rgba(255,255,255,0.55)' : undefined,
       }}
@@ -286,6 +290,7 @@ export default function TickTickHabits({ config = {}, style = {} }) {
         style={{
           width: 16,
           height: 16,
+          marginTop: 1,
           border: `1.5px solid ${checked ? 'rgba(255,255,255,0.35)' : (item.color || 'currentColor')}`,
           borderRadius: 3,
           flexShrink: 0,
@@ -301,10 +306,10 @@ export default function TickTickHabits({ config = {}, style = {} }) {
       >
         {checked ? '✓' : ''}
       </span>
-      <span style={{ flex: 1, textDecoration: checked ? 'line-through' : undefined }}>
+      <span style={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere', textDecoration: checked ? 'line-through' : undefined }}>
         {item.icon ? `${item.icon} ` : ''}{item.name}
       </span>
-      {extra && <span style={{ opacity: 0.6, fontSize: '0.8em', whiteSpace: 'nowrap' }}>{extra}</span>}
+      {extra && <span style={{ opacity: 0.6, fontSize: '0.8em', whiteSpace: 'nowrap', marginTop: 1 }}>{extra}</span>}
     </div>
   );
 
@@ -319,7 +324,7 @@ export default function TickTickHabits({ config = {}, style = {} }) {
         padding: '8px 10px',
         display: 'flex',
         flexDirection: 'column',
-        gap: 2,
+        gap: 4,
         alignSelf: 'flex-start',
       }}
     >

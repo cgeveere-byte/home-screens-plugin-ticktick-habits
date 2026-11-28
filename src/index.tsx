@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { hostFrameStyle } from './host-style';
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.6';
+const VERSION = '1.0.7';
 
 const DAY_MAP = { SU: 0, MO: 1, TU: 2, WE: 3, TH: 4, FR: 5, SA: 6 };
 
@@ -231,9 +231,6 @@ export default function TickTickHabits({ config = {}, style = {} }) {
           grouped[key] = { id: key, name: item.sectionName, items: [] };
         }
         grouped[key].items.push(item);
-      });
-      Object.values(grouped).forEach((g) => {
-        g.items.sort((a, b) => Number(a.doneToday) - Number(b.doneToday));
       });
       const ordered = [];
       sectionOrder.forEach((s) => {

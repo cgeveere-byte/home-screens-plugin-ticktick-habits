@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { hostFrameStyle } from './host-style';
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.4';
+const VERSION = '1.0.5';
 
 const DAY_MAP = { SU: 0, MO: 1, TU: 2, WE: 3, TH: 4, FR: 5, SA: 6 };
 
@@ -125,28 +125,48 @@ export default function TickTickHabits({ config = {}, style = {} }) {
       let checkinMap = {};
       let weekCount = {};
 
-      if (ids.length) {
-        const cRes = await pluginFetch('ticktick', {
-          url: `https://api.ticktick.com/open/v1/habit/checkins?habitIds=${encodeURIComponent(ids.join(','))}&from=${weekStamp}&to=${stamp}`,
-          secretInjections: { header: { Authorization: 'Bearer {{api_token}}' } },
-          cacheTtlMs: 30000,
-        });
-        if (cRes.ok) {
-          const rows = await cRes.json();
-          const list = Array.isArray(rows) ? rows : [];
-          list.forEach((row) => {
-            const hid = row.habitId;
-            const checks = row.checkins || [];
-            checks.forEach((c) => {
-              if (Number(c.status) !== 2) return;
-              if (Number(c.stamp) === stamp) {
-                checkinMap[hid] = c;
-              }
-              if (Number(c.stamp) >= weekStamp && Number(c.stamp) <= stamp) {
-                weekCount[hid] = (weekCount[hid] || 0) + 1;
-              }
-            });
+      const isCompleteCheck = (c) => {
+        const status = Number(c.status);
+        const value = Number(c.value || 0);
+        const goal = Number(c.goal || 0);
+        if (status === 2) return true;
+        if (status === 1) return false;
+        return goal > 0 ? value >= goal : value > 0;
+      };
+
+      const absorb = (rows) => {
+        const list = Array.isArray(rows)
+          ? rows
+          : rows && Array.isArray(rows.data)
+            ? rows.data
+            : rows && Array.isArray(rows.checkins)
+              ? rows.checkins
+              : rows && typeof rows === 'object'
+                ? Object.values(rows)
+                : [];
+        list.forEach((row) => {
+          if (!row || typeof row !== 'object') return;
+          const hid = row.habitId || row.habitID;
+          const checks = row.checkins || (row.stamp ? [row] : []);
+          checks.forEach((c) => {
+            if (!isCompleteCheck(c)) return;
+            const cs = Number(c.stamp || c.checkinStamp);
+            if (cs === stamp) checkinMap[hid] = c;
+            if (cs >= weekStamp && cs <= stamp) weekCount[hid] = (weekCount[hid] || 0) + 1;
           });
+        });
+      };
+
+      if (ids.length) {
+        const batchSize = 12;
+        for (let i = 0; i < ids.length; i += batchSize) {
+          const batch = ids.slice(i, i + batchSize);
+          const cRes = await pluginFetch('ticktick', {
+            url: `https://api.ticktick.com/open/v1/habit/checkins?habitIds=${encodeURIComponent(batch.join(','))}&from=${weekStamp}&to=${stamp}`,
+            secretInjections: { header: { Authorization: 'Bearer {{api_token}}' } },
+            cacheTtlMs: 15000,
+          });
+          if (cRes.ok) absorb(await cRes.json());
         }
       }
 
@@ -170,7 +190,7 @@ export default function TickTickHabits({ config = {}, style = {} }) {
           doneToday,
         };
 
-        if (doneToday && showDone) doneList.push(item);
+        if (doneToday) doneList.push(item);
 
         if (!doneToday && isScheduledToday(h, today) && showDue) {
           dueList.push(item);
@@ -195,6 +215,9 @@ export default function TickTickHabits({ config = {}, style = {} }) {
           grouped[key] = { id: key, name: item.sectionName, items: [] };
         }
         grouped[key].items.push(item);
+      });
+      Object.values(grouped).forEach((g) => {
+        g.items.sort((a, b) => Number(a.doneToday) - Number(b.doneToday));
       });
       const ordered = [];
       sectionOrder.forEach((s) => {
@@ -242,21 +265,25 @@ export default function TickTickHabits({ config = {}, style = {} }) {
         gap: 8,
         padding: '5px 4px',
         fontSize: '0.9em',
-        opacity: checked ? 0.55 : 1,
+        opacity: checked ? 0.45 : 1,
+        color: checked ? 'rgba(255,255,255,0.55)' : undefined,
       }}
     >
       <span
         style={{
-          width: 15,
-          height: 15,
-          border: `1.5px solid ${item.color || 'currentColor'}`,
+          width: 16,
+          height: 16,
+          border: `1.5px solid ${checked ? 'rgba(255,255,255,0.35)' : (item.color || 'currentColor')}`,
           borderRadius: 3,
           flexShrink: 0,
           display: 'inline-flex',
           alignItems: 'center',
           justifyContent: 'center',
-          fontSize: 10,
-          background: checked ? `${item.color}33` : 'transparent',
+          fontSize: 11,
+          fontWeight: 700,
+          lineHeight: 1,
+          color: '#fff',
+          background: checked ? (item.color || '#6b7280') : 'transparent',
         }}
       >
         {checked ? '✓' : ''}

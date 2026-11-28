@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { hostFrameStyle } from './host-style';
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.5';
+const VERSION = '1.0.6';
 
 const DAY_MAP = { SU: 0, MO: 1, TU: 2, WE: 3, TH: 4, FR: 5, SA: 6 };
 
@@ -11,6 +11,13 @@ function yyyymmdd(d) {
   const m = String(d.getMonth() + 1).padStart(2, '0');
   const day = String(d.getDate()).padStart(2, '0');
   return Number(`${y}${m}${day}`);
+}
+
+function stampPlusDays(stamp, days) {
+  const s = String(stamp);
+  const d = new Date(Number(s.slice(0, 4)), Number(s.slice(4, 6)) - 1, Number(s.slice(6, 8)));
+  d.setDate(d.getDate() + days);
+  return yyyymmdd(d);
 }
 
 function parseRepeat(rule) {
@@ -151,8 +158,16 @@ export default function TickTickHabits({ config = {}, style = {} }) {
           checks.forEach((c) => {
             if (!isCompleteCheck(c)) return;
             const cs = Number(c.stamp || c.checkinStamp);
-            if (cs === stamp) checkinMap[hid] = c;
-            if (cs >= weekStamp && cs <= stamp) weekCount[hid] = (weekCount[hid] || 0) + 1;
+            let timeStamp = 0;
+            if (c.time) {
+              const t = new Date(c.time);
+              if (!Number.isNaN(t.getTime())) timeStamp = yyyymmdd(t);
+            }
+            const isToday = cs === stamp || timeStamp === stamp;
+            if (isToday) checkinMap[hid] = c;
+            if ((cs >= weekStamp && cs <= stamp) || (timeStamp >= weekStamp && timeStamp <= stamp)) {
+              weekCount[hid] = (weekCount[hid] || 0) + 1;
+            }
           });
         });
       };
@@ -161,10 +176,11 @@ export default function TickTickHabits({ config = {}, style = {} }) {
         const batchSize = 12;
         for (let i = 0; i < ids.length; i += batchSize) {
           const batch = ids.slice(i, i + batchSize);
+          const toStamp = stampPlusDays(stamp, 1);
           const cRes = await pluginFetch('ticktick', {
-            url: `https://api.ticktick.com/open/v1/habit/checkins?habitIds=${encodeURIComponent(batch.join(','))}&from=${weekStamp}&to=${stamp}`,
+            url: `https://api.ticktick.com/open/v1/habit/checkins?habitIds=${encodeURIComponent(batch.join(','))}&from=${weekStamp}&to=${toStamp}`,
             secretInjections: { header: { Authorization: 'Bearer {{api_token}}' } },
-            cacheTtlMs: 15000,
+            cacheTtlMs: 0,
           });
           if (cRes.ok) absorb(await cRes.json());
         }

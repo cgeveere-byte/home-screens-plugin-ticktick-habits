@@ -3,7 +3,7 @@ import { icons as lucideIcons } from 'lucide-react';
 import { hostFrameStyle } from './host-style';
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.24';
+const VERSION = '1.0.25';
 
 const DAY_MAP = { SU: 0, MO: 1, TU: 2, WE: 3, TH: 4, FR: 5, SA: 6 };
 
@@ -190,13 +190,14 @@ function isLightColor(color) {
 }
 
 function StatusBox({ state, size = 28, color, fill = false }) {
-  const mark = state === 'done' ? '✓' : state === 'miss' ? '✕' : '';
   const accent = color || 'currentColor';
   const light = isLightColor(accent);
   const markColor = state === 'done'
     ? (light ? '#1c1917' : '#fff')
     : state === 'miss' ? '#f87171' : 'transparent';
   const px = Number(size) || 28;
+  const iconSize = Math.round(px * 0.55);
+  const icon = state === 'done' ? 'check' : state === 'miss' ? 'x' : '';
   return (
     <span
       style={{
@@ -213,15 +214,16 @@ function StatusBox({ state, size = 28, color, fill = false }) {
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        fontSize: fill ? '42cqmin' : `${Math.round(px * 0.42)}px`,
-        fontWeight: 700,
-        lineHeight: 1,
         background: state === 'done' ? accent : 'transparent',
         color: markColor,
         overflow: 'hidden',
       }}
     >
-      {mark}
+      {icon && (
+        <span style={{ width: fill ? '55%' : iconSize, height: fill ? '55%' : iconSize, display: 'flex' }}>
+          <LucideMark name={icon} color={markColor} size={iconSize} fill={fill} />
+        </span>
+      )}
     </span>
   );
 }

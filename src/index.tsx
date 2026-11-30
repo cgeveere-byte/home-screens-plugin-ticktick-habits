@@ -3,7 +3,7 @@ import { icons as lucideIcons } from 'lucide-react';
 import { hostFrameStyle } from './host-style';
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.18';
+const VERSION = '1.0.19';
 
 const DAY_MAP = { SU: 0, MO: 1, TU: 2, WE: 3, TH: 4, FR: 5, SA: 6 };
 
@@ -147,11 +147,18 @@ function lucideName(raw) {
     .toLowerCase();
 }
 
-function LucideMark({ name, color, size }) {
+function LucideMark({ name, color, size, fill }) {
   const key = lucideName(name).split('-').filter(Boolean).map((p) => p[0].toUpperCase() + p.slice(1)).join('');
   const Icon = lucideIcons[key];
   if (!Icon) return null;
-  return <Icon color={color || 'currentColor'} size={size} strokeWidth={1.75} />;
+  return (
+    <Icon
+      color={color || 'currentColor'}
+      size={fill ? undefined : size}
+      strokeWidth={1.75}
+      style={fill ? { width: '100%', height: '100%' } : undefined}
+    />
+  );
 }
 
 function linesOf(raw) {
@@ -192,8 +199,8 @@ function StatusBox({ state, size = 28, color }) {
   return (
     <span
       style={{
-        width: size,
-        height: size,
+        width: size || '100%',
+        height: size || '100%',
         border: `${Math.max(1.5, size / 16)}px solid ${accent}`,
         borderRadius: Math.max(4, size / 8),
         display: 'inline-flex',
@@ -578,6 +585,7 @@ export default function TickTickHabits({ config = {}, style = {} }) {
             overflow: 'auto',
             display: 'grid',
             gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
+            gridAutoRows: '1fr',
             gap: 12,
             alignContent: 'stretch',
           }}
@@ -593,33 +601,33 @@ export default function TickTickHabits({ config = {}, style = {} }) {
             const iconOverride = (iconLines[index] || '').trim();
             const lucide = iconOverride || (!face.emoji && item.iconRes && !String(item.iconRes).startsWith('txt_') && !String(item.iconRes).startsWith('habit_') ? item.iconRes : '');
             return (
-              <div key={item.id} style={{ display: 'flex', flexDirection: 'column', gap: 8, minHeight: 0 }}>
+              <div key={item.id} style={{ display: 'flex', minHeight: 0, height: '100%' }}>
                 <div
                   style={{
                     flex: 1,
-                    minHeight: 160,
+                    minHeight: 0,
                     background: 'rgba(255,255,255,0.05)',
                     borderRadius: 12,
-                    padding: '14px 16px',
+                    padding: '12px 14px',
                     display: 'flex',
-                    gap: 14,
-                    alignItems: 'stretch',
+                    flexDirection: 'column',
+                    gap: 10,
                     overflow: 'hidden',
                     borderTop: `3px solid ${accent}`,
                   }}
                 >
-                  {(face.emoji || lucide) && (
-                    <div style={{ fontSize: '4.6em', lineHeight: 1, display: 'flex', alignItems: 'center', flexShrink: 0, color: accent }}>
-                      {lucide ? <LucideMark name={lucide} color={accent} size={72} /> : face.emoji}
+                  <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10, flexShrink: 0 }}>
+                    <div style={{ fontWeight: 700, fontSize: '1.25em', lineHeight: 1.2, overflowWrap: 'anywhere' }}>
+                      {face.rest || item.name}
                     </div>
-                  )}
-                  <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
-                    <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 }}>
-                      <div style={{ fontWeight: 700, fontSize: '1.25em', lineHeight: 1.2, overflowWrap: 'anywhere' }}>
-                        {face.rest || item.name}
+                    <StatusBox state={item.todayState} size={52} color={accent} />
+                  </div>
+                  <div style={{ flex: 1, minHeight: 0, display: 'flex', gap: 12, alignItems: 'stretch' }}>
+                    {(face.emoji || lucide) && (
+                      <div style={{ flex: '1 1 42%', minWidth: 0, minHeight: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', color: accent, fontSize: '8em', lineHeight: 1 }}>
+                        {lucide ? <LucideMark name={lucide} color={accent} fill /> : face.emoji}
                       </div>
-                      <StatusBox state={item.todayState} size={52} color={accent} />
-                    </div>
+                    )}
                     {(() => {
                       const history = item.history || [];
                       const older = history.slice(0, 7);
@@ -632,15 +640,19 @@ export default function TickTickHabits({ config = {}, style = {} }) {
                         return letters[d.getDay()];
                       });
                       const row = (states, key) => (
-                        <div key={key} style={{ display: 'flex', gap: 4 }}>
-                          {states.map((state, i) => <StatusBox key={i} state={state} size={18} color={accent} />)}
+                        <div key={key} style={{ flex: 1, minHeight: 0, display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 6 }}>
+                          {states.map((state, i) => (
+                            <div key={i} style={{ minWidth: 0, minHeight: 0 }}>
+                              <StatusBox state={state} color={accent} />
+                            </div>
+                          ))}
                         </div>
                       );
                       return (
-                        <div style={{ marginTop: 'auto', display: 'flex', flexDirection: 'column', gap: 3, alignItems: 'flex-end' }}>
-                          <div style={{ display: 'flex', gap: 4 }}>
+                        <div style={{ flex: '1 1 58%', minWidth: 0, minHeight: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
+                          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 6, flexShrink: 0 }}>
                             {labels.map((ch, i) => (
-                              <span key={i} style={{ width: 18, textAlign: 'center', fontSize: 9, letterSpacing: 0, opacity: 0.4, lineHeight: 1 }}>{ch}</span>
+                              <span key={i} style={{ textAlign: 'center', fontSize: 11, opacity: 0.4, lineHeight: 1 }}>{ch}</span>
                             ))}
                           </div>
                           {row(newer, 'new')}

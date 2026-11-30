@@ -3,7 +3,7 @@ import { icons as lucideIcons } from 'lucide-react';
 import { hostFrameStyle } from './host-style';
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.19';
+const VERSION = '1.0.20';
 
 const DAY_MAP = { SU: 0, MO: 1, TU: 2, WE: 3, TH: 4, FR: 5, SA: 6 };
 
@@ -189,27 +189,31 @@ function isLightColor(color) {
   return (0.2126 * r + 0.7152 * g + 0.0722 * b) > 160;
 }
 
-function StatusBox({ state, size = 28, color }) {
+function StatusBox({ state, size = 28, color, fill = false }) {
   const mark = state === 'done' ? '✓' : state === 'miss' ? '✕' : '';
   const accent = color || 'currentColor';
   const light = isLightColor(accent);
   const markColor = state === 'done'
     ? (light ? '#1c1917' : '#fff')
     : state === 'miss' ? '#f87171' : 'transparent';
+  const px = Number(size) || 28;
   return (
     <span
       style={{
-        width: size || '100%',
-        height: size || '100%',
-        border: `${Math.max(1.5, size / 16)}px solid ${accent}`,
-        borderRadius: Math.max(4, size / 8),
-        display: 'inline-flex',
+        width: fill ? '100%' : px,
+        height: fill ? '100%' : px,
+        maxWidth: '100%',
+        maxHeight: '100%',
+        aspectRatio: '1',
+        boxSizing: 'border-box',
+        border: `${Math.max(1.5, px / 16)}px solid ${accent}`,
+        borderRadius: Math.max(4, px / 8),
+        display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        fontSize: size * 0.55,
+        fontSize: `min(${Math.round(px * 0.55)}px, 45%)`,
         fontWeight: 700,
         lineHeight: 1,
-        flexShrink: 0,
         background: state === 'done' ? accent : 'transparent',
         color: markColor,
       }}
@@ -639,24 +643,32 @@ export default function TickTickHabits({ config = {}, style = {} }) {
                         d.setDate(now.getDate() - (7 - i));
                         return letters[d.getDay()];
                       });
-                      const row = (states, key) => (
-                        <div key={key} style={{ flex: 1, minHeight: 0, display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 6 }}>
-                          {states.map((state, i) => (
-                            <div key={i} style={{ minWidth: 0, minHeight: 0 }}>
-                              <StatusBox state={state} color={accent} />
-                            </div>
-                          ))}
+                      const cell = (child, key) => (
+                        <div key={key} style={{ minWidth: 0, minHeight: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                          {child}
                         </div>
                       );
                       return (
-                        <div style={{ flex: '1 1 58%', minWidth: 0, minHeight: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
-                          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 6, flexShrink: 0 }}>
-                            {labels.map((ch, i) => (
-                              <span key={i} style={{ textAlign: 'center', fontSize: 11, opacity: 0.4, lineHeight: 1 }}>{ch}</span>
-                            ))}
-                          </div>
-                          {row(newer, 'new')}
-                          {row(older, 'old')}
+                        <div
+                          style={{
+                            flex: '1 1 58%',
+                            minWidth: 0,
+                            minHeight: 0,
+                            display: 'grid',
+                            gridTemplateColumns: 'repeat(7, minmax(0, 1fr))',
+                            gridTemplateRows: 'auto minmax(0, 1fr) minmax(0, 1fr)',
+                            columnGap: 6,
+                            rowGap: 4,
+                            alignItems: 'center',
+                            justifyItems: 'stretch',
+                          }}
+                        >
+                          {labels.map((ch, i) => cell(
+                            <span style={{ textAlign: 'center', fontSize: 11, opacity: 0.4, lineHeight: 1 }}>{ch}</span>,
+                            `l${i}`
+                          ))}
+                          {newer.map((state, i) => cell(<StatusBox state={state} color={accent} fill />, `n${i}`))}
+                          {older.map((state, i) => cell(<StatusBox state={state} color={accent} fill />, `o${i}`))}
                         </div>
                       );
                     })()}

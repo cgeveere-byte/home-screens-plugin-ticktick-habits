@@ -3,7 +3,7 @@ import { icons as lucideIcons } from 'lucide-react';
 import { hostFrameStyle } from './host-style';
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.29';
+const VERSION = '1.0.30';
 
 const DAY_MAP = { SU: 0, MO: 1, TU: 2, WE: 3, TH: 4, FR: 5, SA: 6 };
 
@@ -12,6 +12,21 @@ function yyyymmdd(d) {
   const m = String(d.getMonth() + 1).padStart(2, '0');
   const day = String(d.getDate()).padStart(2, '0');
   return Number(`${y}${m}${day}`);
+}
+
+const DAY_START_HOUR = 2;
+
+function habitNow() {
+  const d = new Date();
+  d.setHours(d.getHours() - DAY_START_HOUR);
+  return d;
+}
+
+function habitDateOf(date) {
+  const d = new Date(date);
+  if (Number.isNaN(d.getTime())) return null;
+  d.setHours(d.getHours() - DAY_START_HOUR);
+  return d;
 }
 
 function stampPlusDays(stamp, days) {
@@ -287,7 +302,7 @@ export default function TickTickHabits({ config = {}, style = {} }) {
         }
       } catch {}
 
-      const today = new Date();
+      const today = habitNow();
       const stamp = yyyymmdd(today);
       const weekStart = new Date(today);
       weekStart.setDate(today.getDate() - today.getDay());
@@ -324,19 +339,19 @@ export default function TickTickHabits({ config = {}, style = {} }) {
           checks.forEach((c) => {
             const cs = Number(c.stamp || c.checkinStamp);
             const kind = classifyCheck(c);
-            if (hid && cs) {
+            let dayStamp = cs;
+            if (c.time) {
+              const shifted = habitDateOf(c.time);
+              if (shifted) dayStamp = yyyymmdd(shifted);
+            }
+            if (hid && dayStamp) {
               if (!byDay[hid]) byDay[hid] = {};
-              if (kind !== 'none') byDay[hid][cs] = kind;
+              if (kind !== 'none') byDay[hid][dayStamp] = kind;
             }
             if (!isCompleteCheck(c)) return;
-            let timeStamp = 0;
-            if (c.time) {
-              const t = new Date(c.time);
-              if (!Number.isNaN(t.getTime())) timeStamp = yyyymmdd(t);
-            }
-            const isToday = cs === stamp || timeStamp === stamp;
+            const isToday = dayStamp === stamp;
             if (isToday) checkinMap[hid] = c;
-            if ((cs >= weekStamp && cs <= stamp) || (timeStamp >= weekStamp && timeStamp <= stamp)) {
+            if (dayStamp >= weekStamp && dayStamp <= stamp) {
               weekCount[hid] = (weekCount[hid] || 0) + 1;
             }
           });
@@ -642,7 +657,7 @@ export default function TickTickHabits({ config = {}, style = {} }) {
                     </div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
                       <span style={{ fontSize: 28, lineHeight: 1, opacity: 0.28, fontWeight: 400, letterSpacing: '-0.02em' }}>
-                        {`${new Date().getMonth() + 1}/${new Date().getDate()}`}
+                        {(() => { const d = habitNow(); return `${d.getMonth() + 1}/${d.getDate()}`; })()}
                       </span>
                       <StatusBox state={item.todayState} size={52} color={accent} />
                     </div>
@@ -658,7 +673,7 @@ export default function TickTickHabits({ config = {}, style = {} }) {
                       const older = history.slice(0, 7);
                       const newer = history.slice(7, 14);
                       const letters = ['U', 'M', 'T', 'W', 'R', 'F', 'S'];
-                      const now = new Date();
+                      const now = habitNow();
                       const labels = Array.from({ length: 7 }, (_, i) => {
                         const d = new Date(now);
                         d.setDate(now.getDate() - (7 - i));

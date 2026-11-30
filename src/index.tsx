@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { hostFrameStyle } from './host-style';
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.10';
+const VERSION = '1.0.11';
 
 const DAY_MAP = { SU: 0, MO: 1, TU: 2, WE: 3, TH: 4, FR: 5, SA: 6 };
 
@@ -416,22 +416,22 @@ export default function TickTickHabits({ config = {}, style = {} }) {
         ))}
       </div>
 
-      {lastSynced && (
-        <div style={{ fontSize: '10px', opacity: 0.45, textAlign: 'right' }}>
-          Synced {formatTime(lastSynced)}
-        </div>
-      )}
       <div
         style={{
-          position: 'absolute',
-          bottom: 4,
-          left: 8,
+          display: 'flex',
+          alignItems: 'baseline',
+          justifyContent: 'space-between',
+          gap: 12,
+          marginTop: 4,
           fontSize: '10px',
-          opacity: 0.35,
+          lineHeight: 1.2,
+          opacity: 0.4,
           pointerEvents: 'none',
+          userSelect: 'none',
         }}
       >
-        v{VERSION}
+        <span>v{VERSION}</span>
+        {lastSynced && <span>Synced {formatTime(lastSynced)}</span>}
       </div>
     </div>
   );

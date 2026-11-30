@@ -3,7 +3,7 @@ import { icons as lucideIcons } from 'lucide-react';
 import { hostFrameStyle } from './host-style';
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.23';
+const VERSION = '1.0.24';
 
 const DAY_MAP = { SU: 0, MO: 1, TU: 2, WE: 3, TH: 4, FR: 5, SA: 6 };
 
@@ -206,19 +206,19 @@ function StatusBox({ state, size = 28, color, fill = false }) {
         maxHeight: '100%',
         aspectRatio: '1',
         boxSizing: 'border-box',
-        containerType: 'size',
         border: fill
-          ? 'max(1px, 9cqmin) solid ' + accent
+          ? '1.5px solid ' + accent
           : `${Math.max(1.5, px / 16)}px solid ${accent}`,
-        borderRadius: fill ? 'max(3px, 18cqmin)' : Math.max(4, px / 8),
+        borderRadius: fill ? 4 : Math.max(4, px / 8),
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        fontSize: '62cqmin',
+        fontSize: fill ? '42cqmin' : `${Math.round(px * 0.42)}px`,
         fontWeight: 700,
         lineHeight: 1,
         background: state === 'done' ? accent : 'transparent',
         color: markColor,
+        overflow: 'hidden',
       }}
     >
       {mark}
@@ -653,7 +653,7 @@ export default function TickTickHabits({ config = {}, style = {} }) {
                         return letters[d.getDay()];
                       });
                       const box = (state) => (
-                        <div style={{ width: '100%', aspectRatio: '1' }}>
+                        <div style={{ width: '100%', aspectRatio: '1', containerType: 'size' }}>
                           <StatusBox state={state} color={accent} fill />
                         </div>
                       );
@@ -736,14 +736,14 @@ export default function TickTickHabits({ config = {}, style = {} }) {
                                 }}
                               >
                                 <span style={{ fontSize: '62cqw', lineHeight: 1, opacity: 0.45, textAlign: 'center', marginBottom: 1 }}>{ch}</span>
-                                <div style={{ display: 'flex', flexDirection: 'column', gap: 1, width: '100%' }}>
+                                <div style={{ display: 'flex', flexDirection: 'column', gap: 4, width: '100%' }}>
                                   {box(newer[i])}
                                   {box(older[i])}
                                 </div>
                               </div>
                             ))}
                           </div>
-                          <div style={streakStyle}>
+                          <div style={{ ...streakStyle, marginTop: 'auto' }}>
                             {streak} Days{extras}
                           </div>
                         </div>

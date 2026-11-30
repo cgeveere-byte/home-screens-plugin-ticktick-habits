@@ -3,7 +3,7 @@ import { icons as lucideIcons } from 'lucide-react';
 import { hostFrameStyle } from './host-style';
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.25';
+const VERSION = '1.0.26';
 
 const DAY_MAP = { SU: 0, MO: 1, TU: 2, WE: 3, TH: 4, FR: 5, SA: 6 };
 
@@ -147,7 +147,7 @@ function lucideName(raw) {
     .toLowerCase();
 }
 
-function LucideMark({ name, color, size, fill }) {
+function LucideMark({ name, color, size, fill, strokeWidth = 1.75 }) {
   const key = lucideName(name).split('-').filter(Boolean).map((p) => p[0].toUpperCase() + p.slice(1)).join('');
   const Icon = lucideIcons[key];
   if (!Icon) return null;
@@ -155,7 +155,7 @@ function LucideMark({ name, color, size, fill }) {
     <Icon
       color={color || 'currentColor'}
       size={fill ? undefined : size}
-      strokeWidth={1.75}
+      strokeWidth={strokeWidth}
       style={fill ? { width: '100%', height: '100%' } : undefined}
     />
   );
@@ -221,7 +221,7 @@ function StatusBox({ state, size = 28, color, fill = false }) {
     >
       {icon && (
         <span style={{ width: fill ? '55%' : iconSize, height: fill ? '55%' : iconSize, display: 'flex' }}>
-          <LucideMark name={icon} color={markColor} size={iconSize} fill={fill} />
+          <LucideMark name={icon} color={markColor} size={iconSize} fill={fill} strokeWidth={3.25} />
         </span>
       )}
     </span>

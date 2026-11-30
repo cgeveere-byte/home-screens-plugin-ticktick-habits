@@ -3,7 +3,7 @@ import { icons as lucideIcons } from 'lucide-react';
 import { hostFrameStyle } from './host-style';
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.32';
+const VERSION = '1.0.33';
 
 const DAY_MAP = { SU: 0, MO: 1, TU: 2, WE: 3, TH: 4, FR: 5, SA: 6 };
 
@@ -197,12 +197,12 @@ function isLightColor(color) {
   return (0.2126 * r + 0.7152 * g + 0.0722 * b) > 160;
 }
 
-function StatusBox({ state, size = 28, color, fill = false }) {
+function StatusBox({ state, size = 28, color, fill = false, letter = '' }) {
   const accent = color || 'currentColor';
   const light = isLightColor(accent);
   const markColor = state === 'done'
     ? (light ? '#1c1917' : '#fff')
-    : state === 'miss' ? '#f87171' : 'transparent';
+    : state === 'miss' ? '#f87171' : accent;
   const px = Number(size) || 28;
   const iconSize = Math.round(px * 0.55);
   const icon = state === 'done' ? 'check' : state === 'miss' ? 'x' : '';
@@ -227,11 +227,13 @@ function StatusBox({ state, size = 28, color, fill = false }) {
         overflow: 'hidden',
       }}
     >
-      {icon && (
+      {icon ? (
         <span style={{ width: fill ? '55%' : iconSize, height: fill ? '55%' : iconSize, display: 'flex' }}>
           <LucideMark name={icon} color={markColor} size={iconSize} fill={fill} strokeWidth={3.25} />
         </span>
-      )}
+      ) : letter ? (
+        <span style={{ fontSize: fill ? '62cqw' : Math.round(px * 0.42), lineHeight: 1, opacity: 0.7, fontWeight: 600 }}>{letter}</span>
+      ) : null}
     </span>
   );
 }
@@ -647,7 +649,7 @@ export default function TickTickHabits({ config = {}, style = {} }) {
                       <span style={{ fontSize: 28, lineHeight: 1, opacity: 0.28, fontWeight: 400, letterSpacing: '-0.02em' }}>
                         {(() => { const d = habitNow(); return `${d.getMonth() + 1}/${d.getDate()}`; })()}
                       </span>
-                      <StatusBox state={item.todayState} size={52} color={accent} />
+                      <StatusBox state={item.todayState} size={52} color={accent} letter={item.todayState === 'none' ? ['U','M','T','W','R','F','S'][habitNow().getDay()] : ''} />
                     </div>
                   </div>
                   <div style={{ flex: 1, minHeight: 0, display: 'flex', gap: 12, alignItems: 'stretch' }}>

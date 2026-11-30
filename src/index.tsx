@@ -3,7 +3,7 @@ import { icons as lucideIcons } from 'lucide-react';
 import { hostFrameStyle } from './host-style';
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.21';
+const VERSION = '1.0.23';
 
 const DAY_MAP = { SU: 0, MO: 1, TU: 2, WE: 3, TH: 4, FR: 5, SA: 6 };
 
@@ -206,12 +206,15 @@ function StatusBox({ state, size = 28, color, fill = false }) {
         maxHeight: '100%',
         aspectRatio: '1',
         boxSizing: 'border-box',
-        border: `${Math.max(1.5, px / 16)}px solid ${accent}`,
-        borderRadius: Math.max(4, px / 8),
+        containerType: 'size',
+        border: fill
+          ? 'max(1px, 9cqmin) solid ' + accent
+          : `${Math.max(1.5, px / 16)}px solid ${accent}`,
+        borderRadius: fill ? 'max(3px, 18cqmin)' : Math.max(4, px / 8),
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        fontSize: `min(${Math.round(px * 0.55)}px, 45%)`,
+        fontSize: '62cqmin',
         fontWeight: 700,
         lineHeight: 1,
         background: state === 'done' ? accent : 'transparent',
@@ -577,6 +580,12 @@ export default function TickTickHabits({ config = {}, style = {} }) {
         position: 'relative',
       }}
     >
+      <style>{`
+        @keyframes streakFanfare {
+          0%, 100% { transform: scale(1); filter: brightness(1) drop-shadow(0 0 6px rgba(255,255,255,0.7)); }
+          50% { transform: scale(1.12); filter: brightness(1.4) drop-shadow(0 0 18px rgba(255,255,255,1)); }
+        }
+      `}</style>
       <div style={titleStyle}>{title}</div>
       {error && <div style={{ color: '#f87171', fontSize: '0.9em' }}>{error}</div>}
       {loading && done.length === 0 && due.length === 0 && <div style={{ opacity: 0.6 }}>Loading…</div>}
@@ -644,42 +653,99 @@ export default function TickTickHabits({ config = {}, style = {} }) {
                         return letters[d.getDay()];
                       });
                       const box = (state) => (
-                        <div style={{ flex: 1, width: '100%', minHeight: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                          <div style={{ width: '100%', aspectRatio: '1', maxHeight: '100%' }}>
-                            <StatusBox state={state} color={accent} fill />
-                          </div>
+                        <div style={{ width: '100%', aspectRatio: '1' }}>
+                          <StatusBox state={state} color={accent} fill />
                         </div>
                       );
+                      const streak = Number(item.streak || 0);
+                      const s = Math.min(streak, 14);
+                      let fontSize = `${1.4 + (s / 14) * 2.8}em`;
+                      const fontWeight = s >= 10 ? 900 : s >= 5 ? 800 : 700;
+                      let color = accent;
+                      let textShadow = 'none';
+                      let background = 'none';
+                      let webkitFill = 'unset';
+                      let webkitClip = 'unset';
+                      let animation = 'none';
+                      let extras = null;
+                      if (s >= 3) {
+                        textShadow = `0 0 6px ${accent}`;
+                      }
+                      if (s >= 7) {
+                        textShadow = `0 0 10px ${accent}, 0 0 18px ${accent}99`;
+                      }
+                      if (s >= 10) {
+                        color = 'transparent';
+                        background = 'linear-gradient(90deg, #ff6b6b, #ffd93d, #6bcb77, #4d96ff, #c084fc)';
+                        webkitFill = 'transparent';
+                        webkitClip = 'text';
+                        textShadow = '0 0 12px rgba(255,255,255,0.6)';
+                      }
+                      if (s >= 14) {
+                        fontSize = '4.2em';
+                        animation = 'streakFanfare 1.1s ease-in-out infinite';
+                        textShadow = '0 0 8px #fff, 0 0 16px #ff0, 0 0 24px #f0f, 0 0 32px #0ff, 0 0 40px #ff6b6b';
+                        background = 'linear-gradient(90deg, #ff00ff, #00ffff, #ffff00, #ff00ff)';
+                        extras = ' 🎉🔥✨👑';
+                      }
+                      const streakStyle = {
+                        fontSize,
+                        fontWeight,
+                        color,
+                        textShadow,
+                        background,
+                        WebkitBackgroundClip: webkitClip,
+                        WebkitTextFillColor: webkitFill,
+                        backgroundClip: webkitClip,
+                        animation,
+                        lineHeight: 1,
+                        textAlign: 'center',
+                        letterSpacing: s >= 14 ? '0.05em' : 'normal',
+                        filter: s >= 14 ? 'drop-shadow(0 0 8px rgba(255,255,255,0.8))' : 'none',
+                      };
                       return (
                         <div
                           style={{
                             flex: '1 1 58%',
                             minWidth: 0,
                             minHeight: 0,
-                            display: 'grid',
-                            gridTemplateColumns: 'repeat(7, minmax(0, 1fr))',
+                            display: 'flex',
+                            flexDirection: 'column',
                             gap: 6,
                             alignItems: 'stretch',
                           }}
                         >
-                          {labels.map((ch, i) => (
-                            <div
-                              key={i}
-                              style={{
-                                minWidth: 0,
-                                minHeight: 0,
-                                display: 'flex',
-                                flexDirection: 'column',
-                                alignItems: 'center',
-                                containerType: 'inline-size',
-                                gap: 4,
-                              }}
-                            >
-                              <span style={{ fontSize: '62cqw', lineHeight: 1, opacity: 0.45, textAlign: 'center' }}>{ch}</span>
-                              {box(newer[i])}
-                              {box(older[i])}
-                            </div>
-                          ))}
+                          <div
+                            style={{
+                              display: 'grid',
+                              gridTemplateColumns: 'repeat(7, minmax(0, 1fr))',
+                              gap: 4,
+                              alignItems: 'start',
+                            }}
+                          >
+                            {labels.map((ch, i) => (
+                              <div
+                                key={i}
+                                style={{
+                                  minWidth: 0,
+                                  display: 'flex',
+                                  flexDirection: 'column',
+                                  alignItems: 'center',
+                                  containerType: 'inline-size',
+                                  gap: 1,
+                                }}
+                              >
+                                <span style={{ fontSize: '62cqw', lineHeight: 1, opacity: 0.45, textAlign: 'center', marginBottom: 1 }}>{ch}</span>
+                                <div style={{ display: 'flex', flexDirection: 'column', gap: 1, width: '100%' }}>
+                                  {box(newer[i])}
+                                  {box(older[i])}
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                          <div style={streakStyle}>
+                            {streak} Days{extras}
+                          </div>
                         </div>
                       );
                     })()}

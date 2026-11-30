@@ -1,7 +1,7 @@
 {
   "id": "ticktick-habits",
   "name": "TickTick Habits",
-  "version": "1.0.13",
+  "version": "1.0.14",
   "description": "Today's TickTick habits: done and still due.",
   "author": "You",
   "license": "MIT",
@@ -16,7 +16,9 @@
     "showDue": true,
     "showWeekly": true,
     "sections": "",
-    "layout": "kanban"
+    "layout": "kanban",
+    "cardColors": "",
+    "cardIcons": ""
   },
   "defaultSize": {
     "w": 320,
@@ -86,6 +88,18 @@
           "cards"
         ],
         "default": "kanban"
+      },
+      "cardColors": {
+        "type": "string",
+        "title": "Card colors",
+        "description": "One color per line, in card order. A blank line keeps that card's default. Example: first, third, and fourth colored, second default.",
+        "default": ""
+      },
+      "cardIcons": {
+        "type": "string",
+        "title": "Card Lucide icons",
+        "description": "One Lucide icon name per line, in card order. A blank line keeps the emoji or default. Example: dumbbell",
+        "default": ""
       }
     }
   }

@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react';
+import { icons as lucideIcons } from 'lucide-react';
 import { hostFrameStyle } from './host-style';
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.13';
+const VERSION = '1.0.14';
 
 const DAY_MAP = { SU: 0, MO: 1, TU: 2, WE: 3, TH: 4, FR: 5, SA: 6 };
 
@@ -136,6 +137,27 @@ function leadingEmoji(name) {
   }
 }
 
+function lucideName(raw) {
+  const s = String(raw || '').trim();
+  if (!s) return '';
+  return s
+    .replace(/^lucide:/i, '')
+    .replace(/[\s_]+/g, '-')
+    .replace(/([a-z])([A-Z])/g, '$1-$2')
+    .toLowerCase();
+}
+
+function LucideMark({ name, color, size }) {
+  const key = lucideName(name).split('-').filter(Boolean).map((p) => p[0].toUpperCase() + p.slice(1)).join('');
+  const Icon = lucideIcons[key];
+  if (!Icon) return null;
+  return <Icon color={color || 'currentColor'} size={size} strokeWidth={1.75} />;
+}
+
+function linesOf(raw) {
+  return String(raw || '').replace(/\r/g, '').split('\n');
+}
+
 function classifyCheck(c) {
   if (!c) return 'none';
   const status = Number(c.status);
@@ -150,12 +172,13 @@ function classifyCheck(c) {
 
 function StatusBox({ state, size = 28, color }) {
   const mark = state === 'done' ? '✓' : state === 'miss' ? '✕' : '';
+  const accent = color || 'currentColor';
   return (
     <span
       style={{
         width: size,
         height: size,
-        border: `${Math.max(1.5, size / 16)}px solid ${state === 'miss' ? '#f87171' : (color || 'currentColor')}`,
+        border: `${Math.max(1.5, size / 16)}px solid ${accent}`,
         borderRadius: Math.max(4, size / 8),
         display: 'inline-flex',
         alignItems: 'center',
@@ -164,7 +187,7 @@ function StatusBox({ state, size = 28, color }) {
         fontWeight: 700,
         lineHeight: 1,
         flexShrink: 0,
-        background: state === 'done' ? (color || '#22c55e') : 'transparent',
+        background: state === 'done' ? accent : 'transparent',
         color: state === 'done' ? '#fff' : (state === 'miss' ? '#f87171' : 'transparent'),
       }}
     >
@@ -182,6 +205,8 @@ export default function TickTickHabits({ config = {}, style = {} }) {
     showWeekly = true,
     sections: sectionsFilter = '',
     layout = 'kanban',
+    cardColors = '',
+    cardIcons = '',
   } = config;
 
   const dataKey = cacheKey({ showDone, showDue, showWeekly, sectionsFilter, layout });
@@ -238,7 +263,7 @@ export default function TickTickHabits({ config = {}, style = {} }) {
       let checkinMap = {};
       let weekCount = {};
       const byDay = {};
-      const historyFrom = stampPlusDays(stamp, -6);
+      const historyFrom = stampPlusDays(stamp, -7);
 
       const isCompleteCheck = (c) => {
         const status = Number(c.status);
@@ -309,7 +334,7 @@ export default function TickTickHabits({ config = {}, style = {} }) {
         const todayCheck = checkinMap[h.id];
         const doneToday = !!todayCheck;
         const days = [];
-        for (let i = 6; i >= 0; i--) days.push(stampPlusDays(stamp, -i));
+        for (let i = 7; i >= 1; i--) days.push(stampPlusDays(stamp, -i));
         const history = days.map((s) => (byDay[h.id] && byDay[h.id][s]) || 'none');
         let streak = Number(h.currentStreak || h.streak || h.current_streak || 0);
         if (!streak) {
@@ -324,6 +349,7 @@ export default function TickTickHabits({ config = {}, style = {} }) {
           name: h.name || '(habit)',
           color: h.color || '#60a5fa',
           icon: (h.iconRes || '').startsWith('txt_') ? h.iconRes.slice(4) : '',
+          iconRes: h.iconRes || '',
           goal: h.goal,
           unit: h.unit,
           value: todayCheck ? todayCheck.value : 0,
@@ -543,42 +569,47 @@ export default function TickTickHabits({ config = {}, style = {} }) {
           {(hasInclude || sectionFilter.not.length > 0
             ? cards.filter((item) => nameMatches(item.sectionName, sectionFilter))
             : cards
-          ).map((item) => {
+          ).map((item, index) => {
             const face = leadingEmoji(item.name);
+            const colorLines = linesOf(cardColors);
+            const iconLines = linesOf(cardIcons);
+            const accent = (colorLines[index] || '').trim() || item.color;
+            const iconOverride = (iconLines[index] || '').trim();
+            const lucide = iconOverride || (!face.emoji && item.iconRes && !String(item.iconRes).startsWith('txt_') && !String(item.iconRes).startsWith('habit_') ? item.iconRes : '');
             return (
-              <div
-                key={item.id}
-                style={{
-                  minHeight: 180,
-                  background: 'rgba(255,255,255,0.05)',
-                  borderRadius: 12,
-                  padding: '14px 16px',
-                  display: 'flex',
-                  gap: 14,
-                  alignItems: 'stretch',
-                  overflow: 'hidden',
-                }}
-              >
-                {face.emoji && (
-                  <div style={{ fontSize: '4.6em', lineHeight: 1, display: 'flex', alignItems: 'center', flexShrink: 0 }}>
-                    {face.emoji}
-                  </div>
-                )}
-                <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
-                  <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 }}>
-                    <div style={{ fontWeight: 700, fontSize: '1.25em', lineHeight: 1.2, overflowWrap: 'anywhere' }}>
-                      {face.rest || item.name}
+              <div key={item.id} style={{ display: 'flex', flexDirection: 'column', gap: 8, minHeight: 0 }}>
+                <div
+                  style={{
+                    flex: 1,
+                    minHeight: 160,
+                    background: 'rgba(255,255,255,0.05)',
+                    borderRadius: 12,
+                    padding: '14px 16px',
+                    display: 'flex',
+                    gap: 14,
+                    alignItems: 'stretch',
+                    overflow: 'hidden',
+                    borderTop: `3px solid ${accent}`,
+                  }}
+                >
+                  {(face.emoji || lucide) && (
+                    <div style={{ fontSize: '4.6em', lineHeight: 1, display: 'flex', alignItems: 'center', flexShrink: 0, color: accent }}>
+                      {lucide ? <LucideMark name={lucide} color={accent} size={72} /> : face.emoji}
                     </div>
-                    <StatusBox state={item.todayState} size={52} color={item.color} />
+                  )}
+                  <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
+                    <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 }}>
+                      <div style={{ fontWeight: 700, fontSize: '1.25em', lineHeight: 1.2, overflowWrap: 'anywhere' }}>
+                        {face.rest || item.name}
+                      </div>
+                      <StatusBox state={item.todayState} size={52} color={accent} />
+                    </div>
                   </div>
-                  <div style={{ opacity: 0.75, fontSize: '0.95em' }}>
-                    {item.streak ? `${item.streak} day streak` : 'No streak'}
-                  </div>
-                  <div style={{ marginTop: 'auto', display: 'flex', gap: 6, alignItems: 'center' }}>
-                    {(item.history || []).map((state, i) => (
-                      <StatusBox key={i} state={state} size={22} color={item.color} />
-                    ))}
-                  </div>
+                </div>
+                <div style={{ display: 'flex', gap: 6, alignItems: 'center', justifyContent: 'center', minHeight: 22 }}>
+                  {(item.history || []).map((state, i) => (
+                    <StatusBox key={i} state={state} size={22} color={accent} />
+                  ))}
                 </div>
               </div>
             );

@@ -3,7 +3,7 @@ import { icons as lucideIcons } from 'lucide-react';
 import { hostFrameStyle } from './host-style';
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.14';
+const VERSION = '1.0.15';
 
 const DAY_MAP = { SU: 0, MO: 1, TU: 2, WE: 3, TH: 4, FR: 5, SA: 6 };
 
@@ -263,7 +263,7 @@ export default function TickTickHabits({ config = {}, style = {} }) {
       let checkinMap = {};
       let weekCount = {};
       const byDay = {};
-      const historyFrom = stampPlusDays(stamp, -7);
+      const historyFrom = stampPlusDays(stamp, -14);
 
       const isCompleteCheck = (c) => {
         const status = Number(c.status);
@@ -334,7 +334,7 @@ export default function TickTickHabits({ config = {}, style = {} }) {
         const todayCheck = checkinMap[h.id];
         const doneToday = !!todayCheck;
         const days = [];
-        for (let i = 7; i >= 1; i--) days.push(stampPlusDays(stamp, -i));
+        for (let i = 14; i >= 1; i--) days.push(stampPlusDays(stamp, -i));
         const history = days.map((s) => (byDay[h.id] && byDay[h.id][s]) || 'none');
         let streak = Number(h.currentStreak || h.streak || h.current_streak || 0);
         if (!streak) {
@@ -604,12 +604,35 @@ export default function TickTickHabits({ config = {}, style = {} }) {
                       </div>
                       <StatusBox state={item.todayState} size={52} color={accent} />
                     </div>
+                    {(() => {
+                      const history = item.history || [];
+                      const older = history.slice(0, 7);
+                      const newer = history.slice(7, 14);
+                      const letters = ['U', 'M', 'T', 'W', 'R', 'F', 'S'];
+                      const now = new Date();
+                      const labels = Array.from({ length: 7 }, (_, i) => {
+                        const d = new Date(now);
+                        d.setDate(now.getDate() - (7 - i));
+                        return letters[d.getDay()];
+                      });
+                      const row = (states, key) => (
+                        <div key={key} style={{ display: 'flex', gap: 4 }}>
+                          {states.map((state, i) => <StatusBox key={i} state={state} size={18} color={accent} />)}
+                        </div>
+                      );
+                      return (
+                        <div style={{ marginTop: 'auto', display: 'flex', flexDirection: 'column', gap: 3, alignItems: 'flex-end' }}>
+                          <div style={{ display: 'flex', gap: 4 }}>
+                            {labels.map((ch, i) => (
+                              <span key={i} style={{ width: 18, textAlign: 'center', fontSize: 9, letterSpacing: 0, opacity: 0.4, lineHeight: 1 }}>{ch}</span>
+                            ))}
+                          </div>
+                          {row(newer, 'new')}
+                          {row(older, 'old')}
+                        </div>
+                      );
+                    })()}
                   </div>
-                </div>
-                <div style={{ display: 'flex', gap: 6, alignItems: 'center', justifyContent: 'center', minHeight: 22 }}>
-                  {(item.history || []).map((state, i) => (
-                    <StatusBox key={i} state={state} size={22} color={accent} />
-                  ))}
                 </div>
               </div>
             );

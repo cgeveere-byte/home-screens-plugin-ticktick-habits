@@ -3,7 +3,7 @@ import { icons as lucideIcons } from 'lucide-react';
 import { hostFrameStyle } from './host-style';
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.31';
+const VERSION = '1.0.32';
 
 const DAY_MAP = { SU: 0, MO: 1, TU: 2, WE: 3, TH: 4, FR: 5, SA: 6 };
 
@@ -643,7 +643,7 @@ export default function TickTickHabits({ config = {}, style = {} }) {
                     <div style={{ fontWeight: 700, fontSize: '1.25em', lineHeight: 1.2, overflowWrap: 'anywhere' }}>
                       {face.rest || item.name}
                     </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexShrink: 0 }}>
                       <span style={{ fontSize: 28, lineHeight: 1, opacity: 0.28, fontWeight: 400, letterSpacing: '-0.02em' }}>
                         {(() => { const d = habitNow(); return `${d.getMonth() + 1}/${d.getDate()}`; })()}
                       </span>

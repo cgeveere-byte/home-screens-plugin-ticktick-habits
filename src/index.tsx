@@ -3,7 +3,7 @@ import { icons as lucideIcons } from 'lucide-react';
 import { hostFrameStyle } from './host-style';
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.30';
+const VERSION = '1.0.31';
 
 const DAY_MAP = { SU: 0, MO: 1, TU: 2, WE: 3, TH: 4, FR: 5, SA: 6 };
 
@@ -18,13 +18,6 @@ const DAY_START_HOUR = 2;
 
 function habitNow() {
   const d = new Date();
-  d.setHours(d.getHours() - DAY_START_HOUR);
-  return d;
-}
-
-function habitDateOf(date) {
-  const d = new Date(date);
-  if (Number.isNaN(d.getTime())) return null;
   d.setHours(d.getHours() - DAY_START_HOUR);
   return d;
 }
@@ -339,19 +332,14 @@ export default function TickTickHabits({ config = {}, style = {} }) {
           checks.forEach((c) => {
             const cs = Number(c.stamp || c.checkinStamp);
             const kind = classifyCheck(c);
-            let dayStamp = cs;
-            if (c.time) {
-              const shifted = habitDateOf(c.time);
-              if (shifted) dayStamp = yyyymmdd(shifted);
-            }
-            if (hid && dayStamp) {
+            if (hid && cs) {
               if (!byDay[hid]) byDay[hid] = {};
-              if (kind !== 'none') byDay[hid][dayStamp] = kind;
+              if (kind !== 'none') byDay[hid][cs] = kind;
             }
             if (!isCompleteCheck(c)) return;
-            const isToday = dayStamp === stamp;
+            const isToday = cs === stamp;
             if (isToday) checkinMap[hid] = c;
-            if (dayStamp >= weekStamp && dayStamp <= stamp) {
+            if (cs >= weekStamp && cs <= stamp) {
               weekCount[hid] = (weekCount[hid] || 0) + 1;
             }
           });
@@ -388,7 +376,7 @@ export default function TickTickHabits({ config = {}, style = {} }) {
         if (!streak) {
           for (let i = history.length - 1; i >= 0; i--) {
             if (history[i] === 'done') streak += 1;
-            else if (i < history.length - 1) break;
+            else break;
           }
         }
         const todayState = (byDay[h.id] && byDay[h.id][stamp]) || 'none';

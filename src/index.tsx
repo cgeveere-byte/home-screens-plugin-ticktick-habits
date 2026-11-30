@@ -3,7 +3,7 @@ import { icons as lucideIcons } from 'lucide-react';
 import { hostFrameStyle } from './host-style';
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.15';
+const VERSION = '1.0.16';
 
 const DAY_MAP = { SU: 0, MO: 1, TU: 2, WE: 3, TH: 4, FR: 5, SA: 6 };
 
@@ -170,9 +170,27 @@ function classifyCheck(c) {
   return 'none';
 }
 
+
+function isLightColor(color) {
+  const raw = String(color || '').trim();
+  const hex = raw.replace('#', '');
+  const full = hex.length === 3 ? hex.split('').map((c) => c + c).join('') : hex;
+  if (!/^[0-9a-fA-F]{6}$/.test(full)) return false;
+  const r = parseInt(full.slice(0, 2), 16);
+  const g = parseInt(full.slice(2, 4), 16);
+  const b = parseInt(full.slice(4, 6), 16);
+  return (0.2126 * r + 0.7152 * g + 0.0722 * b) > 160;
+}
+
 function StatusBox({ state, size = 28, color }) {
   const mark = state === 'done' ? '✓' : state === 'miss' ? '✕' : '';
   const accent = color || 'currentColor';
+  const light = isLightColor(accent);
+  const markColor = state === 'done'
+    ? (light ? '#1c1917' : '#fff')
+    : state === 'miss'
+      ? (light ? '#1c1917' : '#f87171')
+      : 'transparent';
   return (
     <span
       style={{
@@ -188,7 +206,7 @@ function StatusBox({ state, size = 28, color }) {
         lineHeight: 1,
         flexShrink: 0,
         background: state === 'done' ? accent : 'transparent',
-        color: state === 'done' ? '#fff' : (state === 'miss' ? '#f87171' : 'transparent'),
+        color: markColor,
       }}
     >
       {mark}

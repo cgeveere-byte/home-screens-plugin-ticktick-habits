@@ -1,7 +1,7 @@
 {
   "id": "ticktick-habits",
   "name": "TickTick Habits",
-  "version": "1.0.26",
+  "version": "1.0.27",
   "description": "Today's TickTick habits: done and still due.",
   "author": "You",
   "license": "MIT",
@@ -17,6 +17,7 @@
     "showWeekly": true,
     "sections": "",
     "layout": "kanban",
+    "cardFlow": "auto",
     "cardColors": "",
     "cardIcons": ""
   },
@@ -88,6 +89,26 @@
           "cards"
         ],
         "default": "kanban"
+      },
+      "cardFlow": {
+        "type": "string",
+        "title": "Card arrangement",
+        "description": "Auto wraps to fit. Single Row forces one row. Single Column forces one column.",
+        "enum": [
+          "auto",
+          "row",
+          "column"
+        ],
+        "enumNames": [
+          "Auto",
+          "Single Row",
+          "Single Column"
+        ],
+        "default": "auto",
+        "ui:showWhen": {
+          "field": "layout",
+          "equals": "cards"
+        }
       },
       "cardColors": {
         "type": "string",

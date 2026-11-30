@@ -3,7 +3,7 @@ import { icons as lucideIcons } from 'lucide-react';
 import { hostFrameStyle } from './host-style';
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.26';
+const VERSION = '1.0.27';
 
 const DAY_MAP = { SU: 0, MO: 1, TU: 2, WE: 3, TH: 4, FR: 5, SA: 6 };
 
@@ -237,6 +237,7 @@ export default function TickTickHabits({ config = {}, style = {} }) {
     showWeekly = true,
     sections: sectionsFilter = '',
     layout = 'kanban',
+    cardFlow = 'auto',
     cardColors = '',
     cardIcons = '',
   } = config;
@@ -489,6 +490,9 @@ export default function TickTickHabits({ config = {}, style = {} }) {
   const visibleSections = (hasInclude || sectionFilter.not.length > 0)
     ? sections.filter((sec) => nameMatches(sec.name, sectionFilter))
     : sections;
+  const visibleCards = (hasInclude || sectionFilter.not.length > 0)
+    ? cards.filter((item) => nameMatches(item.sectionName, sectionFilter))
+    : cards;
 
   const titleStyle = titleFontSize > 0
     ? { fontWeight: 600, fontSize: `${titleFontSize}px`, opacity: 0.95 }
@@ -599,16 +603,17 @@ export default function TickTickHabits({ config = {}, style = {} }) {
             minHeight: 0,
             overflow: 'auto',
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
+            gridTemplateColumns: cardFlow === 'column'
+              ? '1fr'
+              : cardFlow === 'row'
+                ? `repeat(${Math.max(1, visibleCards.length)}, minmax(0, 1fr))`
+                : 'repeat(auto-fit, minmax(240px, 1fr))',
             gridAutoRows: '1fr',
             gap: 12,
             alignContent: 'stretch',
           }}
         >
-          {(hasInclude || sectionFilter.not.length > 0
-            ? cards.filter((item) => nameMatches(item.sectionName, sectionFilter))
-            : cards
-          ).map((item, index) => {
+          {visibleCards.map((item, index) => {
             const face = leadingEmoji(item.name);
             const colorLines = linesOf(cardColors);
             const iconLines = linesOf(cardIcons);
@@ -635,7 +640,12 @@ export default function TickTickHabits({ config = {}, style = {} }) {
                     <div style={{ fontWeight: 700, fontSize: '1.25em', lineHeight: 1.2, overflowWrap: 'anywhere' }}>
                       {face.rest || item.name}
                     </div>
-                    <StatusBox state={item.todayState} size={52} color={accent} />
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+                      <span style={{ fontSize: 52, lineHeight: 1, opacity: 0.45, fontWeight: 500, letterSpacing: '-0.02em' }}>
+                        {`${new Date().getMonth() + 1}/${new Date().getDate()}`}
+                      </span>
+                      <StatusBox state={item.todayState} size={52} color={accent} />
+                    </div>
                   </div>
                   <div style={{ flex: 1, minHeight: 0, display: 'flex', gap: 12, alignItems: 'stretch' }}>
                     {(face.emoji || lucide) && (

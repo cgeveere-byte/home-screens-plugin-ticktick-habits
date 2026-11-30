@@ -82,7 +82,7 @@
       "layout": {
         "type": "string",
         "title": "Layout",
-        "description": "Kanban is the compact section view. Cards is a large focus view with status, streak, and the last 7 days.",
+        "description": "Kanban is the compact section view. Cards is a large focus view with status, a mark, and the last 14 days.",
         "enum": [
           "kanban",
           "cards"

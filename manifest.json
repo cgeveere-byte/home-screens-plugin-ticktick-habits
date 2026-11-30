@@ -1,7 +1,7 @@
 {
   "id": "ticktick-habits",
   "name": "TickTick Habits",
-  "version": "1.0.9",
+  "version": "1.0.10",
   "description": "Today's TickTick habits: done and still due.",
   "author": "You",
   "license": "MIT",
@@ -57,7 +57,7 @@
       "sections": {
         "type": "string",
         "title": "Sections to show",
-        "description": "Comma-separated names. Empty shows all. Partial match works (Personal matches Personal Maintenance).",
+        "description": "Comma = OR. Prefix - or ! to exclude (NOT). Use + or & for AND. Partial match. Empty shows all. Examples: Morning Stack, Productivity \u00b7 -Personal \u00b7 Morning+Stack",
         "default": ""
       },
       "showDone": {

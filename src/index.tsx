@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { hostFrameStyle } from './host-style';
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.9';
+const VERSION = '1.0.10';
 
 const DAY_MAP = { SU: 0, MO: 1, TU: 2, WE: 3, TH: 4, FR: 5, SA: 6 };
 
@@ -69,6 +69,37 @@ function weeklyTimes(habit) {
 
 function formatTime(d) {
   return d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', hour12: false });
+}
+
+
+function parseFilter(raw) {
+  if (!raw) return { or: [], and: [], not: [] };
+  const parts = String(raw).split(',').map((s) => s.trim()).filter(Boolean);
+  const or = [];
+  const and = [];
+  const not = [];
+  parts.forEach((part) => {
+    if (part.startsWith('-') || part.startsWith('!')) {
+      const term = part.slice(1).trim().toLowerCase();
+      if (term) not.push(term);
+    } else if (part.includes('+') || part.includes('&')) {
+      const terms = part.split(/[+&]/).map((t) => t.trim().toLowerCase()).filter(Boolean);
+      if (terms.length) and.push(terms);
+    } else {
+      or.push(part.toLowerCase());
+    }
+  });
+  return { or, and, not };
+}
+
+function nameMatches(name, filter) {
+  const n = String(name || '').toLowerCase();
+  if (filter.not.some((term) => n.includes(term))) return false;
+  if (filter.or.length > 0 && !filter.or.some((term) => n.includes(term))) return false;
+  for (const group of filter.and) {
+    if (!group.every((term) => n.includes(term))) return false;
+  }
+  return true;
 }
 
 export default function TickTickHabits({ config = {}, style = {} }) {
@@ -260,14 +291,10 @@ export default function TickTickHabits({ config = {}, style = {} }) {
     return () => clearInterval(t);
   }, [showDone, showDue, showWeekly]);
 
-  const wanted = String(sectionsFilter || '')
-    .split(',')
-    .map((s) => s.trim().toLowerCase())
-    .filter(Boolean);
-  const visibleSections = wanted.length
-    ? sections.filter((sec) =>
-        wanted.some((w) => (sec.name || '').toLowerCase().includes(w))
-      )
+  const sectionFilter = parseFilter(sectionsFilter);
+  const hasInclude = sectionFilter.or.length > 0 || sectionFilter.and.length > 0;
+  const visibleSections = (hasInclude || sectionFilter.not.length > 0)
+    ? sections.filter((sec) => nameMatches(sec.name, sectionFilter))
     : sections;
 
   const titleStyle = titleFontSize > 0

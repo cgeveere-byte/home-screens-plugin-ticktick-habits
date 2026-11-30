@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { hostFrameStyle } from './host-style';
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.11';
+const VERSION = '1.0.12';
 
 const DAY_MAP = { SU: 0, MO: 1, TU: 2, WE: 3, TH: 4, FR: 5, SA: 6 };
 
@@ -102,6 +102,28 @@ function nameMatches(name, filter) {
   return true;
 }
 
+
+const CACHE_PREFIX = 'hs-ticktick-habits-v1:';
+
+function cacheKey(parts) {
+  return CACHE_PREFIX + JSON.stringify(parts);
+}
+
+function readCache(key) {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeCache(key, value) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {}
+}
+
 export default function TickTickHabits({ config = {}, style = {} }) {
   const {
     title = 'Habits',
@@ -112,13 +134,15 @@ export default function TickTickHabits({ config = {}, style = {} }) {
     sections: sectionsFilter = '',
   } = config;
 
-  const [done, setDone] = useState([]);
-  const [due, setDue] = useState([]);
-  const [weekly, setWeekly] = useState([]);
-  const [sections, setSections] = useState([]);
+  const dataKey = cacheKey({ showDone, showDue, showWeekly, sectionsFilter });
+  const boot = readCache(dataKey) || {};
+  const [done, setDone] = useState(boot.done || []);
+  const [due, setDue] = useState(boot.due || []);
+  const [weekly, setWeekly] = useState(boot.weekly || []);
+  const [sections, setSections] = useState(boot.sections || []);
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(false);
-  const [lastSynced, setLastSynced] = useState(null);
+  const [lastSynced, setLastSynced] = useState(boot.synced ? new Date(boot.synced) : null);
 
   const fetchHabits = async () => {
     if (!pluginFetch) return;
@@ -258,6 +282,11 @@ export default function TickTickHabits({ config = {}, style = {} }) {
       setDone(doneList);
       setDue(dueList);
       setWeekly(weeklyList);
+      writeCache(dataKey, {
+        done: doneList,
+        due: dueList,
+        weekly: weeklyList,
+      });
 
       const all = activeItems;
       const grouped = {};
@@ -276,20 +305,48 @@ export default function TickTickHabits({ config = {}, style = {} }) {
         if (!ordered.find((g) => g.id === k)) ordered.push(grouped[k]);
       });
       setSections(ordered);
-
-      setLastSynced(new Date());
+      const synced = new Date();
+      setLastSynced(synced);
+      setError(null);
+      const cached = readCache(dataKey) || {};
+      writeCache(dataKey, {
+        ...cached,
+        done: doneList,
+        due: dueList,
+        weekly: weeklyList,
+        sections: ordered,
+        synced: synced.toISOString(),
+      });
     } catch (err) {
-      setError(err.message || 'Failed to load');
+      const cached = readCache(dataKey);
+      if (cached && ((cached.sections && cached.sections.length) || (cached.done && cached.done.length) || (cached.due && cached.due.length))) {
+        setDone(cached.done || []);
+        setDue(cached.due || []);
+        setWeekly(cached.weekly || []);
+        setSections(cached.sections || []);
+        if (cached.synced) setLastSynced(new Date(cached.synced));
+        setError(null);
+      } else {
+        setError(err.message || 'Failed to load');
+      }
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
+    const cached = readCache(dataKey);
+    if (cached) {
+      setDone(cached.done || []);
+      setDue(cached.due || []);
+      setWeekly(cached.weekly || []);
+      setSections(cached.sections || []);
+      if (cached.synced) setLastSynced(new Date(cached.synced));
+    }
     fetchHabits();
     const t = setInterval(fetchHabits, 60000);
     return () => clearInterval(t);
-  }, [showDone, showDue, showWeekly]);
+  }, [dataKey]);
 
   const sectionFilter = parseFilter(sectionsFilter);
   const hasInclude = sectionFilter.or.length > 0 || sectionFilter.and.length > 0;

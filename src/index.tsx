@@ -3,7 +3,7 @@ import { icons as lucideIcons } from 'lucide-react';
 import { hostFrameStyle } from './host-style';
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.16';
+const VERSION = '1.0.17';
 
 const DAY_MAP = { SU: 0, MO: 1, TU: 2, WE: 3, TH: 4, FR: 5, SA: 6 };
 
@@ -188,9 +188,7 @@ function StatusBox({ state, size = 28, color }) {
   const light = isLightColor(accent);
   const markColor = state === 'done'
     ? (light ? '#1c1917' : '#fff')
-    : state === 'miss'
-      ? (light ? '#1c1917' : '#f87171')
-      : 'transparent';
+    : state === 'miss' ? '#f87171' : 'transparent';
   return (
     <span
       style={{

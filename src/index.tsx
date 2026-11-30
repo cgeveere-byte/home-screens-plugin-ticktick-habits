@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { hostFrameStyle } from './host-style';
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.12';
+const VERSION = '1.0.13';
 
 const DAY_MAP = { SU: 0, MO: 1, TU: 2, WE: 3, TH: 4, FR: 5, SA: 6 };
 
@@ -124,6 +124,55 @@ function writeCache(key, value) {
   } catch {}
 }
 
+
+function leadingEmoji(name) {
+  const s = String(name || '').trim();
+  try {
+    const m = s.match(/^(\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic})*)\s*/u);
+    if (!m) return { emoji: '', rest: s };
+    return { emoji: m[1], rest: s.slice(m[0].length) };
+  } catch {
+    return { emoji: '', rest: s };
+  }
+}
+
+function classifyCheck(c) {
+  if (!c) return 'none';
+  const status = Number(c.status);
+  const value = Number(c.value || 0);
+  const goal = Number(c.goal || 0);
+  if (status === 2) return 'done';
+  if (status === 1) return 'miss';
+  if (goal > 0 && value >= goal) return 'done';
+  if (value > 0) return 'done';
+  return 'none';
+}
+
+function StatusBox({ state, size = 28, color }) {
+  const mark = state === 'done' ? '✓' : state === 'miss' ? '✕' : '';
+  return (
+    <span
+      style={{
+        width: size,
+        height: size,
+        border: `${Math.max(1.5, size / 16)}px solid ${state === 'miss' ? '#f87171' : (color || 'currentColor')}`,
+        borderRadius: Math.max(4, size / 8),
+        display: 'inline-flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        fontSize: size * 0.55,
+        fontWeight: 700,
+        lineHeight: 1,
+        flexShrink: 0,
+        background: state === 'done' ? (color || '#22c55e') : 'transparent',
+        color: state === 'done' ? '#fff' : (state === 'miss' ? '#f87171' : 'transparent'),
+      }}
+    >
+      {mark}
+    </span>
+  );
+}
+
 export default function TickTickHabits({ config = {}, style = {} }) {
   const {
     title = 'Habits',
@@ -132,14 +181,16 @@ export default function TickTickHabits({ config = {}, style = {} }) {
     showDue = true,
     showWeekly = true,
     sections: sectionsFilter = '',
+    layout = 'kanban',
   } = config;
 
-  const dataKey = cacheKey({ showDone, showDue, showWeekly, sectionsFilter });
+  const dataKey = cacheKey({ showDone, showDue, showWeekly, sectionsFilter, layout });
   const boot = readCache(dataKey) || {};
   const [done, setDone] = useState(boot.done || []);
   const [due, setDue] = useState(boot.due || []);
   const [weekly, setWeekly] = useState(boot.weekly || []);
   const [sections, setSections] = useState(boot.sections || []);
+  const [cards, setCards] = useState(boot.cards || []);
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(false);
   const [lastSynced, setLastSynced] = useState(boot.synced ? new Date(boot.synced) : null);
@@ -186,6 +237,8 @@ export default function TickTickHabits({ config = {}, style = {} }) {
 
       let checkinMap = {};
       let weekCount = {};
+      const byDay = {};
+      const historyFrom = stampPlusDays(stamp, -6);
 
       const isCompleteCheck = (c) => {
         const status = Number(c.status);
@@ -211,8 +264,13 @@ export default function TickTickHabits({ config = {}, style = {} }) {
           const hid = row.habitId || row.habitID;
           const checks = row.checkins || (row.stamp ? [row] : []);
           checks.forEach((c) => {
-            if (!isCompleteCheck(c)) return;
             const cs = Number(c.stamp || c.checkinStamp);
+            const kind = classifyCheck(c);
+            if (hid && cs) {
+              if (!byDay[hid]) byDay[hid] = {};
+              if (kind !== 'none') byDay[hid][cs] = kind;
+            }
+            if (!isCompleteCheck(c)) return;
             let timeStamp = 0;
             if (c.time) {
               const t = new Date(c.time);
@@ -233,7 +291,7 @@ export default function TickTickHabits({ config = {}, style = {} }) {
           const batch = ids.slice(i, i + batchSize);
           const toStamp = stampPlusDays(stamp, 1);
           const cRes = await pluginFetch('ticktick', {
-            url: `https://api.ticktick.com/open/v1/habit/checkins?habitIds=${encodeURIComponent(batch.join(','))}&from=${weekStamp}&to=${toStamp}`,
+            url: `https://api.ticktick.com/open/v1/habit/checkins?habitIds=${encodeURIComponent(batch.join(','))}&from=${historyFrom}&to=${toStamp}`,
             secretInjections: { header: { Authorization: 'Bearer {{api_token}}' } },
             cacheTtlMs: 0,
           });
@@ -245,10 +303,22 @@ export default function TickTickHabits({ config = {}, style = {} }) {
       const dueList = [];
       const weeklyList = [];
       const activeItems = [];
+      const cardItems = [];
 
       active.forEach((h) => {
         const todayCheck = checkinMap[h.id];
         const doneToday = !!todayCheck;
+        const days = [];
+        for (let i = 6; i >= 0; i--) days.push(stampPlusDays(stamp, -i));
+        const history = days.map((s) => (byDay[h.id] && byDay[h.id][s]) || 'none');
+        let streak = Number(h.currentStreak || h.streak || h.current_streak || 0);
+        if (!streak) {
+          for (let i = history.length - 1; i >= 0; i--) {
+            if (history[i] === 'done') streak += 1;
+            else if (i < history.length - 1) break;
+          }
+        }
+        const todayState = (byDay[h.id] && byDay[h.id][stamp]) || 'none';
         const item = {
           id: h.id,
           name: h.name || '(habit)',
@@ -260,7 +330,11 @@ export default function TickTickHabits({ config = {}, style = {} }) {
           sectionId: h.sectionId || '',
           sectionName: sectionMap[h.sectionId] || 'Other',
           doneToday,
+          history,
+          streak,
+          todayState,
         };
+        cardItems.push(item);
 
         if (doneToday) {
           doneList.push(item);
@@ -305,6 +379,7 @@ export default function TickTickHabits({ config = {}, style = {} }) {
         if (!ordered.find((g) => g.id === k)) ordered.push(grouped[k]);
       });
       setSections(ordered);
+      setCards(cardItems);
       const synced = new Date();
       setLastSynced(synced);
       setError(null);
@@ -315,6 +390,7 @@ export default function TickTickHabits({ config = {}, style = {} }) {
         due: dueList,
         weekly: weeklyList,
         sections: ordered,
+        cards: cardItems,
         synced: synced.toISOString(),
       });
     } catch (err) {
@@ -324,6 +400,7 @@ export default function TickTickHabits({ config = {}, style = {} }) {
         setDue(cached.due || []);
         setWeekly(cached.weekly || []);
         setSections(cached.sections || []);
+        setCards(cached.cards || []);
         if (cached.synced) setLastSynced(new Date(cached.synced));
         setError(null);
       } else {
@@ -341,6 +418,7 @@ export default function TickTickHabits({ config = {}, style = {} }) {
       setDue(cached.due || []);
       setWeekly(cached.weekly || []);
       setSections(cached.sections || []);
+      setCards(cached.cards || []);
       if (cached.synced) setLastSynced(new Date(cached.synced));
     }
     fetchHabits();
@@ -450,6 +528,63 @@ export default function TickTickHabits({ config = {}, style = {} }) {
       {error && <div style={{ color: '#f87171', fontSize: '0.9em' }}>{error}</div>}
       {loading && done.length === 0 && due.length === 0 && <div style={{ opacity: 0.6 }}>Loading…</div>}
 
+      {layout === 'cards' ? (
+        <div
+          style={{
+            flex: 1,
+            minHeight: 0,
+            overflow: 'auto',
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
+            gap: 12,
+            alignContent: 'stretch',
+          }}
+        >
+          {(hasInclude || sectionFilter.not.length > 0
+            ? cards.filter((item) => nameMatches(item.sectionName, sectionFilter))
+            : cards
+          ).map((item) => {
+            const face = leadingEmoji(item.name);
+            return (
+              <div
+                key={item.id}
+                style={{
+                  minHeight: 180,
+                  background: 'rgba(255,255,255,0.05)',
+                  borderRadius: 12,
+                  padding: '14px 16px',
+                  display: 'flex',
+                  gap: 14,
+                  alignItems: 'stretch',
+                  overflow: 'hidden',
+                }}
+              >
+                {face.emoji && (
+                  <div style={{ fontSize: '4.6em', lineHeight: 1, display: 'flex', alignItems: 'center', flexShrink: 0 }}>
+                    {face.emoji}
+                  </div>
+                )}
+                <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
+                  <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 }}>
+                    <div style={{ fontWeight: 700, fontSize: '1.25em', lineHeight: 1.2, overflowWrap: 'anywhere' }}>
+                      {face.rest || item.name}
+                    </div>
+                    <StatusBox state={item.todayState} size={52} color={item.color} />
+                  </div>
+                  <div style={{ opacity: 0.75, fontSize: '0.95em' }}>
+                    {item.streak ? `${item.streak} day streak` : 'No streak'}
+                  </div>
+                  <div style={{ marginTop: 'auto', display: 'flex', gap: 6, alignItems: 'center' }}>
+                    {(item.history || []).map((state, i) => (
+                      <StatusBox key={i} state={state} size={22} color={item.color} />
+                    ))}
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      ) : (
       <div
         style={{
           flex: 1,
@@ -472,6 +607,7 @@ export default function TickTickHabits({ config = {}, style = {} }) {
           />
         ))}
       </div>
+      )}
 
       <div
         style={{

@@ -1,7 +1,7 @@
 {
   "id": "ticktick-habits",
   "name": "TickTick Habits",
-  "version": "1.0.12",
+  "version": "1.0.13",
   "description": "Today's TickTick habits: done and still due.",
   "author": "You",
   "license": "MIT",
@@ -15,7 +15,8 @@
     "showDone": true,
     "showDue": true,
     "showWeekly": true,
-    "sections": ""
+    "sections": "",
+    "layout": "kanban"
   },
   "defaultSize": {
     "w": 320,
@@ -75,6 +76,16 @@
         "title": "Show weekly habits still due",
         "description": "Habits set to N times per week, not tied to a specific day.",
         "default": true
+      },
+      "layout": {
+        "type": "string",
+        "title": "Layout",
+        "description": "Kanban is the compact section view. Cards is a large focus view with status, streak, and the last 7 days.",
+        "enum": [
+          "kanban",
+          "cards"
+        ],
+        "default": "kanban"
       }
     }
   }

@@ -3,7 +3,7 @@ import { icons as lucideIcons } from 'lucide-react';
 import { hostFrameStyle } from './host-style';
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.20';
+const VERSION = '1.0.21';
 
 const DAY_MAP = { SU: 0, MO: 1, TU: 2, WE: 3, TH: 4, FR: 5, SA: 6 };
 
@@ -643,9 +643,11 @@ export default function TickTickHabits({ config = {}, style = {} }) {
                         d.setDate(now.getDate() - (7 - i));
                         return letters[d.getDay()];
                       });
-                      const cell = (child, key) => (
-                        <div key={key} style={{ minWidth: 0, minHeight: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                          {child}
+                      const box = (state) => (
+                        <div style={{ flex: 1, width: '100%', minHeight: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                          <div style={{ width: '100%', aspectRatio: '1', maxHeight: '100%' }}>
+                            <StatusBox state={state} color={accent} fill />
+                          </div>
                         </div>
                       );
                       return (
@@ -656,19 +658,28 @@ export default function TickTickHabits({ config = {}, style = {} }) {
                             minHeight: 0,
                             display: 'grid',
                             gridTemplateColumns: 'repeat(7, minmax(0, 1fr))',
-                            gridTemplateRows: 'auto minmax(0, 1fr) minmax(0, 1fr)',
-                            columnGap: 6,
-                            rowGap: 4,
-                            alignItems: 'center',
-                            justifyItems: 'stretch',
+                            gap: 6,
+                            alignItems: 'stretch',
                           }}
                         >
-                          {labels.map((ch, i) => cell(
-                            <span style={{ textAlign: 'center', fontSize: 11, opacity: 0.4, lineHeight: 1 }}>{ch}</span>,
-                            `l${i}`
+                          {labels.map((ch, i) => (
+                            <div
+                              key={i}
+                              style={{
+                                minWidth: 0,
+                                minHeight: 0,
+                                display: 'flex',
+                                flexDirection: 'column',
+                                alignItems: 'center',
+                                containerType: 'inline-size',
+                                gap: 4,
+                              }}
+                            >
+                              <span style={{ fontSize: '62cqw', lineHeight: 1, opacity: 0.45, textAlign: 'center' }}>{ch}</span>
+                              {box(newer[i])}
+                              {box(older[i])}
+                            </div>
                           ))}
-                          {newer.map((state, i) => cell(<StatusBox state={state} color={accent} fill />, `n${i}`))}
-                          {older.map((state, i) => cell(<StatusBox state={state} color={accent} fill />, `o${i}`))}
                         </div>
                       );
                     })()}

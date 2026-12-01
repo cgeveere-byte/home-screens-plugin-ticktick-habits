@@ -1,9 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { icons as lucideIcons } from 'lucide-react';
 import { hostFrameStyle } from './host-style';
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.36';
+const VERSION = '1.0.37';
 
 const DAY_MAP = { SU: 0, MO: 1, TU: 2, WE: 3, TH: 4, FR: 5, SA: 6 };
 
@@ -176,30 +175,6 @@ function leadingEmoji(name) {
   }
 }
 
-function lucideName(raw) {
-  const s = String(raw || '').trim();
-  if (!s) return '';
-  return s
-    .replace(/^lucide:/i, '')
-    .replace(/[\s_]+/g, '-')
-    .replace(/([a-z])([A-Z])/g, '$1-$2')
-    .toLowerCase();
-}
-
-function LucideMark({ name, color, size, fill, strokeWidth = 1.75 }) {
-  const key = lucideName(name).split('-').filter(Boolean).map((p) => p[0].toUpperCase() + p.slice(1)).join('');
-  const Icon = lucideIcons[key];
-  if (!Icon) return null;
-  return (
-    <Icon
-      color={color || 'currentColor'}
-      size={fill ? undefined : size}
-      strokeWidth={strokeWidth}
-      style={fill ? { width: '100%', height: '100%' } : undefined}
-    />
-  );
-}
-
 function linesOf(raw) {
   return String(raw || '').replace(/\r/g, '').split('\n');
 }
@@ -246,6 +221,19 @@ const RefreshCwIcon = ({ size = 12, style = {} }) => (
   </svg>
 );
 
+const CheckIcon = ({ size = 16, color = 'currentColor', strokeWidth = 3.25, style = {} }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0, ...style }}>
+    <path d="M20 6 9 17l-5-5" />
+  </svg>
+);
+
+const XIcon = ({ size = 16, color = 'currentColor', strokeWidth = 3.25, style = {} }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0, ...style }}>
+    <path d="M18 6 6 18" />
+    <path d="m6 6 12 12" />
+  </svg>
+);
+
 function StatusBox({ state, size = 28, color, fill = false, letter = '', onClick }) {
   const accent = color || 'currentColor';
   const light = isLightColor(accent);
@@ -278,10 +266,10 @@ function StatusBox({ state, size = 28, color, fill = false, letter = '', onClick
         cursor: onClick ? 'pointer' : undefined,
       }}
     >
-      {icon ? (
-        <span style={{ width: fill ? '55%' : iconSize, height: fill ? '55%' : iconSize, display: 'flex' }}>
-          <LucideMark name={icon} color={markColor} size={iconSize} fill={fill} strokeWidth={3.25} />
-        </span>
+      {icon === 'check' ? (
+        <CheckIcon size={fill ? undefined : iconSize} color={markColor} style={fill ? { width: '55%', height: '55%' } : {}} />
+      ) : icon === 'x' ? (
+        <XIcon size={fill ? undefined : iconSize} color={markColor} style={fill ? { width: '55%', height: '55%' } : {}} />
       ) : letter ? (
         <span style={{ fontSize: fill ? '62cqw' : Math.round(px * 0.42), lineHeight: 1, opacity: 0.7, fontWeight: 600 }}>{letter}</span>
       ) : null}
@@ -684,7 +672,6 @@ export default function TickTickHabits({ config = {}, style = {} }) {
             const iconLines = linesOf(cardIcons);
             const accent = (colorLines[index] || '').trim() || item.color;
             const iconOverride = (iconLines[index] || '').trim();
-            const lucide = iconOverride || (!face.emoji && item.iconRes && !String(item.iconRes).startsWith('txt_') && !String(item.iconRes).startsWith('habit_') ? item.iconRes : '');
             return (
               <div key={item.id} style={{ display: 'flex', minHeight: 0, height: '100%' }}>
                 <div
@@ -720,9 +707,9 @@ export default function TickTickHabits({ config = {}, style = {} }) {
                     </div>
                   </div>
                   <div style={{ flex: 1, minHeight: 0, display: 'flex', gap: 12, alignItems: 'stretch' }}>
-                    {(face.emoji || lucide) && (
+                    {(face.emoji || iconOverride) && (
                       <div style={{ flex: '1 1 42%', minWidth: 0, minHeight: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', color: accent, fontSize: '8em', lineHeight: 1 }}>
-                        {lucide ? <LucideMark name={lucide} color={accent} fill /> : face.emoji}
+                        {face.emoji || iconOverride}
                       </div>
                     )}
                     {(() => {

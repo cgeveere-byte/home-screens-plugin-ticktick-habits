@@ -3,7 +3,7 @@ import { icons as lucideIcons } from 'lucide-react';
 import { hostFrameStyle } from './host-style';
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.40';
+const VERSION = '1.0.41';
 
 const DAY_MAP = { SU: 0, MO: 1, TU: 2, WE: 3, TH: 4, FR: 5, SA: 6 };
 
@@ -527,9 +527,21 @@ export default function TickTickHabits({ config = {}, style = {} }) {
   };
 
   const handleToggle = async (item) => {
-    const value = item.doneToday ? 0 : 1;
+    const willBeDone = !item.doneToday;
+    const value = willBeDone ? 1 : 0;
+
+    // Optimistic update so the UI flips immediately
+    const flip = (it) => it.id === item.id ? { ...it, doneToday: willBeDone, todayState: willBeDone ? 'done' : 'none' } : it;
+    setDone((prev) => willBeDone ? [...prev.filter((it) => it.id !== item.id), { ...item, doneToday: true, todayState: 'done' }] : prev.filter((it) => it.id !== item.id));
+    setDue((prev) => willBeDone ? prev.filter((it) => it.id !== item.id) : [...prev.filter((it) => it.id !== item.id), { ...item, doneToday: false, todayState: 'none' }]);
+    setCards((prev) => prev.map(flip));
+    setSections((prev) => prev.map((sec) => ({ ...sec, items: sec.items.map(flip) })));
+
     const result = await checkInHabit(item.id, value);
     if (result.ok) {
+      fetchHabits();
+    } else {
+      // Revert on failure
       fetchHabits();
     }
   };

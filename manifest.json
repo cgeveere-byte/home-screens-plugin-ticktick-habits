@@ -1,7 +1,7 @@
 {
   "id": "ticktick-habits",
   "name": "TickTick Habits",
-  "version": "1.0.33",
+  "version": "1.0.34",
   "description": "Today's TickTick habits: done and still due.",
   "author": "You",
   "license": "MIT",
@@ -32,16 +32,19 @@
     {
       "key": "api_token",
       "label": "TickTick API Token",
-      "description": "From TickTick web: Avatar \u2192 Settings \u2192 Account \u2192 API Token",
+      "description": "From TickTick web: Avatar → Settings → Account → API Token",
       "required": true,
       "placeholder": "tp_..."
     }
   ],
   "allowedDomains": [
-    "api.ticktick.com"
+    "api.ticktick.com",
+    "127.0.0.1",
+    "localhost"
   ],
   "permissions": [
-    "network"
+    "network",
+    "localNetwork"
   ],
   "configSchema": {
     "type": "object",
@@ -61,7 +64,7 @@
       "sections": {
         "type": "string",
         "title": "Sections to show",
-        "description": "Comma = OR. Prefix - or ! to exclude (NOT). Use + or & for AND. Partial match. Empty shows all. Examples: Morning Stack, Productivity \u00b7 -Personal \u00b7 Morning+Stack",
+        "description": "Comma = OR. Prefix - or ! to exclude (NOT). Use + or & for AND. Partial match. Empty shows all. Examples: Morning Stack, Productivity · -Personal · Morning+Stack",
         "default": ""
       },
       "showDone": {

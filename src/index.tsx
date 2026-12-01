@@ -3,7 +3,7 @@ import { icons as lucideIcons } from 'lucide-react';
 import { hostFrameStyle } from './host-style';
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.34';
+const VERSION = '1.0.35';
 
 const DAY_MAP = { SU: 0, MO: 1, TU: 2, WE: 3, TH: 4, FR: 5, SA: 6 };
 
@@ -223,6 +223,25 @@ function isLightColor(color) {
   const b = parseInt(full.slice(4, 6), 16);
   return (0.2126 * r + 0.7152 * g + 0.0722 * b) > 160;
 }
+
+const RefreshCwIcon = ({ size = 12, style = {} }) => (
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    style={{ flexShrink: 0, ...style }}
+  >
+    <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" />
+    <path d="M21 3v5h-5" />
+    <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" />
+    <path d="M8 16H3v5" />
+  </svg>
+);
 
 function StatusBox({ state, size = 28, color, fill = false, letter = '', onClick }) {
   const accent = color || 'currentColor';
@@ -845,7 +864,7 @@ export default function TickTickHabits({ config = {}, style = {} }) {
       <div
         style={{
           display: 'flex',
-          alignItems: 'baseline',
+          alignItems: 'center',
           justifyContent: 'space-between',
           gap: 12,
           marginTop: 4,
@@ -857,7 +876,12 @@ export default function TickTickHabits({ config = {}, style = {} }) {
         }}
       >
         <span>v{VERSION}</span>
-        {lastSynced && <span>Synced {formatTime(lastSynced)}</span>}
+        {lastSynced && (
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3 }}>
+            <RefreshCwIcon size={11} />
+            {formatTime(lastSynced)}
+          </span>
+        )}
       </div>
     </div>
   );

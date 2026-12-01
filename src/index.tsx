@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { hostFrameStyle } from './host-style';
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.37';
+const VERSION = '1.0.38';
 
 const DAY_MAP = { SU: 0, MO: 1, TU: 2, WE: 3, TH: 4, FR: 5, SA: 6 };
 
@@ -514,8 +514,9 @@ export default function TickTickHabits({ config = {}, style = {} }) {
     }
   };
 
-  const handleCheckIn = async (habitId) => {
-    const result = await checkInHabit(habitId);
+  const handleToggle = async (item) => {
+    const value = item.doneToday ? 0 : 1;
+    const result = await checkInHabit(item.id, value);
     if (result.ok) {
       fetchHabits();
     }
@@ -552,7 +553,7 @@ export default function TickTickHabits({ config = {}, style = {} }) {
   const Row = ({ item, checked, extra }) => (
     <div
       key={item.id}
-      onClick={() => handleCheckIn(item.id)}
+      onClick={() => handleToggle(item)}
       style={{
         display: 'flex',
         alignItems: 'flex-start',
@@ -675,7 +676,7 @@ export default function TickTickHabits({ config = {}, style = {} }) {
             return (
               <div key={item.id} style={{ display: 'flex', minHeight: 0, height: '100%' }}>
                 <div
-                  onClick={() => handleCheckIn(item.id)}
+                  onClick={() => handleToggle(item)}
                   style={{
                     flex: 1,
                     minHeight: 0,

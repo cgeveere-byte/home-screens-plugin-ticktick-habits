@@ -3,7 +3,7 @@ import { icons as lucideIcons } from 'lucide-react';
 import { hostFrameStyle } from './host-style';
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.33';
+const VERSION = '1.0.34';
 
 const DAY_MAP = { SU: 0, MO: 1, TU: 2, WE: 3, TH: 4, FR: 5, SA: 6 };
 
@@ -80,7 +80,6 @@ function formatTime(d) {
   return d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', hour12: false });
 }
 
-
 function parseFilter(raw) {
   if (!raw) return { or: [], and: [], not: [] };
   const parts = String(raw).split(',').map((s) => s.trim()).filter(Boolean);
@@ -111,7 +110,6 @@ function nameMatches(name, filter) {
   return true;
 }
 
-
 const CACHE_PREFIX = 'hs-ticktick-habits-v1:';
 
 function cacheKey(parts) {
@@ -133,6 +131,36 @@ function writeCache(key, value) {
   } catch {}
 }
 
+function clearHabitCaches() {
+  try {
+    Object.keys(localStorage)
+      .filter((k) => k.startsWith(CACHE_PREFIX))
+      .forEach((k) => localStorage.removeItem(k));
+  } catch {}
+}
+
+async function checkInHabit(habitId, value = 1) {
+  if (!pluginFetch || !habitId) return { ok: false };
+  try {
+    const res = await pluginFetch('ticktick-habits', {
+      url: 'http://127.0.0.1:4001/habit/checkin',
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      payload: JSON.stringify({
+        token: '7bebd6878979e49fe8b46f98da5f28398cfe9cdb31838cb8',
+        habitId,
+        value,
+      }),
+    });
+    const result = await res.json();
+    if (result.ok) {
+      clearHabitCaches();
+    }
+    return result;
+  } catch (e) {
+    return { ok: false, error: String(e) };
+  }
+}
 
 function leadingEmoji(name) {
   const s = String(name || '').trim();
@@ -185,7 +213,6 @@ function classifyCheck(c) {
   return 'none';
 }
 
-
 function isLightColor(color) {
   const raw = String(color || '').trim();
   const hex = raw.replace('#', '');
@@ -197,7 +224,7 @@ function isLightColor(color) {
   return (0.2126 * r + 0.7152 * g + 0.0722 * b) > 160;
 }
 
-function StatusBox({ state, size = 28, color, fill = false, letter = '' }) {
+function StatusBox({ state, size = 28, color, fill = false, letter = '', onClick }) {
   const accent = color || 'currentColor';
   const light = isLightColor(accent);
   const markColor = state === 'done'
@@ -208,6 +235,7 @@ function StatusBox({ state, size = 28, color, fill = false, letter = '' }) {
   const icon = state === 'done' ? 'check' : state === 'miss' ? 'x' : '';
   return (
     <span
+      onClick={onClick}
       style={{
         width: fill ? '100%' : px,
         height: fill ? '100%' : px,
@@ -225,6 +253,7 @@ function StatusBox({ state, size = 28, color, fill = false, letter = '' }) {
         background: state === 'done' ? accent : 'transparent',
         color: markColor,
         overflow: 'hidden',
+        cursor: onClick ? 'pointer' : undefined,
       }}
     >
       {icon ? (
@@ -475,6 +504,13 @@ export default function TickTickHabits({ config = {}, style = {} }) {
     }
   };
 
+  const handleCheckIn = async (habitId) => {
+    const result = await checkInHabit(habitId);
+    if (result.ok) {
+      fetchHabits();
+    }
+  };
+
   useEffect(() => {
     const cached = readCache(dataKey);
     if (cached) {
@@ -506,6 +542,7 @@ export default function TickTickHabits({ config = {}, style = {} }) {
   const Row = ({ item, checked, extra }) => (
     <div
       key={item.id}
+      onClick={() => handleCheckIn(item.id)}
       style={{
         display: 'flex',
         alignItems: 'flex-start',
@@ -518,6 +555,7 @@ export default function TickTickHabits({ config = {}, style = {} }) {
         background: 'rgba(255,255,255,0.05)',
         opacity: checked ? 0.45 : 1,
         color: checked ? 'rgba(255,255,255,0.55)' : undefined,
+        cursor: 'pointer',
       }}
     >
       <span
@@ -628,6 +666,7 @@ export default function TickTickHabits({ config = {}, style = {} }) {
             return (
               <div key={item.id} style={{ display: 'flex', minHeight: 0, height: '100%' }}>
                 <div
+                  onClick={() => handleCheckIn(item.id)}
                   style={{
                     flex: 1,
                     minHeight: 0,
@@ -639,6 +678,7 @@ export default function TickTickHabits({ config = {}, style = {} }) {
                     gap: 10,
                     overflow: 'hidden',
                     borderTop: `3px solid ${accent}`,
+                    cursor: 'pointer',
                   }}
                 >
                   <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10, flexShrink: 0 }}>
@@ -649,7 +689,12 @@ export default function TickTickHabits({ config = {}, style = {} }) {
                       <span style={{ fontSize: 28, lineHeight: 1, opacity: 0.28, fontWeight: 400, letterSpacing: '-0.02em' }}>
                         {(() => { const d = habitNow(); return `${d.getMonth() + 1}/${d.getDate()}`; })()}
                       </span>
-                      <StatusBox state={item.todayState} size={52} color={accent} letter={item.todayState === 'none' ? ['U','M','T','W','R','F','S'][habitNow().getDay()] : ''} />
+                      <StatusBox
+                        state={item.todayState}
+                        size={52}
+                        color={accent}
+                        letter={item.todayState === 'none' ? ['U','M','T','W','R','F','S'][habitNow().getDay()] : ''}
+                      />
                     </div>
                   </div>
                   <div style={{ flex: 1, minHeight: 0, display: 'flex', gap: 12, alignItems: 'stretch' }}>

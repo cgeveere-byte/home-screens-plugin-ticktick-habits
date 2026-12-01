@@ -3,7 +3,7 @@ import { icons as lucideIcons } from 'lucide-react';
 import { hostFrameStyle } from './host-style';
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.41';
+const VERSION = '1.0.42';
 
 const DAY_MAP = { SU: 0, MO: 1, TU: 2, WE: 3, TH: 4, FR: 5, SA: 6 };
 
@@ -313,6 +313,7 @@ export default function TickTickHabits({ config = {}, style = {} }) {
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(false);
   const [lastSynced, setLastSynced] = useState(boot.synced ? new Date(boot.synced) : null);
+  const [mismatches, setMismatches] = useState({});
 
   const fetchHabits = async () => {
     if (!pluginFetch) return;
@@ -495,6 +496,15 @@ export default function TickTickHabits({ config = {}, style = {} }) {
       });
       setSections(ordered);
       setCards(cardItems);
+      setMismatches((prev) => {
+        const next = {};
+        Object.keys(prev).forEach((id) => {
+          const expected = prev[id];
+          const actual = cardItems.find((it) => it.id === id);
+          if (actual && actual.doneToday !== expected) next[id] = true;
+        });
+        return next;
+      });
       const synced = new Date();
       setLastSynced(synced);
       setError(null);
@@ -536,12 +546,14 @@ export default function TickTickHabits({ config = {}, style = {} }) {
     setDue((prev) => willBeDone ? prev.filter((it) => it.id !== item.id) : [...prev.filter((it) => it.id !== item.id), { ...item, doneToday: false, todayState: 'none' }]);
     setCards((prev) => prev.map(flip));
     setSections((prev) => prev.map((sec) => ({ ...sec, items: sec.items.map(flip) })));
+    setMismatches((prev) => { const next = { ...prev }; delete next[item.id]; return next; });
 
     const result = await checkInHabit(item.id, value);
     if (result.ok) {
+      // Stash expected so we can compare after refresh
+      setMismatches((prev) => ({ ...prev, [item.id]: willBeDone }));
       fetchHabits();
     } else {
-      // Revert on failure
       fetchHabits();
     }
   };
@@ -574,7 +586,7 @@ export default function TickTickHabits({ config = {}, style = {} }) {
     ? { fontWeight: 600, fontSize: `${titleFontSize}px`, opacity: 0.95 }
     : { fontWeight: 600, fontSize: '1.15em', opacity: 0.95 };
 
-  const Row = ({ item, checked, extra }) => (
+  const Row = ({ item, checked, extra, mismatch }) => (
     <div
       key={item.id}
       onClick={() => handleToggle(item)}
@@ -609,9 +621,22 @@ export default function TickTickHabits({ config = {}, style = {} }) {
           lineHeight: 1,
           color: '#fff',
           background: checked ? (item.color || '#6b7280') : 'transparent',
+          position: 'relative',
         }}
       >
         {checked ? '✓' : ''}
+        {mismatch && (
+          <span style={{
+            position: 'absolute',
+            top: -3,
+            right: -3,
+            width: 6,
+            height: 6,
+            borderRadius: '50%',
+            background: '#ef4444',
+            border: '1px solid #1c1917',
+          }} />
+        )}
       </span>
       <span style={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere', textDecoration: checked ? 'line-through' : undefined }}>
         {item.icon ? `${item.icon} ` : ''}{item.name}
@@ -647,6 +672,7 @@ export default function TickTickHabits({ config = {}, style = {} }) {
             item={item}
             checked={item.doneToday}
             extra={item.need ? `${item.have}/${item.need}` : null}
+            mismatch={!!mismatches[item.id]}
           />
         ))
       )}

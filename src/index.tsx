@@ -292,7 +292,7 @@ function namedOrIndex(lines, index, name) {
   return (lines[index] || '').trim();
 }
 
-function orderHabits(cards, raw) {
+function orderHabits(cards, raw, keepRest = false) {
   const lines = linesOf(raw).map((s) => s.trim()).filter(Boolean);
   if (!lines.length) return cards;
   const used = new Set();
@@ -305,6 +305,7 @@ function orderHabits(cards, raw) {
       out.push(hit);
     }
   });
+  if (keepRest) cards.forEach((c) => { if (!used.has(c.id)) out.push(c); });
   return out;
 }
 
@@ -455,6 +456,7 @@ export default function TickTickHabits({ config = {}, style = {} }) {
     showDue = true,
     showWeekly = true,
     sections: sectionsFilter = '',
+    habitOrder = '',
     layout = 'kanban',
     cardFlow = 'auto',
     cardColors = '',
@@ -777,6 +779,11 @@ export default function TickTickHabits({ config = {}, style = {} }) {
   const visibleCards = (hasInclude || sectionFilter.not.length > 0)
     ? cards.filter((item) => nameMatches(item.sectionName, sectionFilter))
     : cards;
+  const orderedCards = orderHabits(visibleCards, habitOrder, true);
+  const orderedSections = visibleSections.map((sec) => ({
+    ...sec,
+    items: orderHabits(sec.items, habitOrder, true),
+  }));
 
   const titleStyle = titleFontSize > 0
     ? { fontWeight: 600, fontSize: `${titleFontSize}px`, opacity: 0.95 }
@@ -912,7 +919,7 @@ export default function TickTickHabits({ config = {}, style = {} }) {
         const rtl = gridDirection === 'rtl';
         const today = habitNow();
         const stamp = yyyymmdd(today);
-        const habits = orderHabits(visibleCards, gridHabits);
+        const habits = orderHabits(orderedCards, gridHabits || habitOrder, !String(gridHabits || '').trim());
         const perRow = Math.ceil(habits.length / rows) || 1;
         const bands = [];
         for (let i = 0; i < habits.length; i += perRow) bands.push(habits.slice(i, i + perRow));
@@ -1044,14 +1051,14 @@ export default function TickTickHabits({ config = {}, style = {} }) {
             gridTemplateColumns: cardFlow === 'column'
               ? '1fr'
               : cardFlow === 'row'
-                ? `repeat(${Math.max(1, visibleCards.length)}, minmax(0, 1fr))`
+                ? `repeat(${Math.max(1, orderedCards.length)}, minmax(0, 1fr))`
                 : 'repeat(auto-fit, minmax(240px, 1fr))',
             gridAutoRows: '1fr',
             gap: 12,
             alignContent: 'stretch',
           }}
         >
-          {visibleCards.map((item, index) => {
+          {orderedCards.map((item, index) => {
             const face = leadingEmoji(item.name);
             const colorLines = linesOf(cardColors);
             const iconLines = linesOf(cardIcons);
@@ -1225,7 +1232,7 @@ export default function TickTickHabits({ config = {}, style = {} }) {
           paddingBottom: 4,
         }}
       >
-        {visibleSections.map((sec) => (
+        {orderedSections.map((sec) => (
           <Section
             key={sec.id}
             label={sec.name}

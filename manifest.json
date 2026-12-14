@@ -16,6 +16,7 @@
     "showDue": true,
     "showWeekly": true,
     "sections": "",
+    "habitOrder": "",
     "layout": "kanban",
     "cardFlow": "auto",
     "cardColors": "",
@@ -78,6 +79,13 @@
         "title": "Sections to show",
         "description": "Comma = OR. Prefix - or ! to exclude (NOT). Use + or & for AND. Partial match. Empty shows all. Examples: Morning Stack, Productivity \u00b7 -Personal \u00b7 Morning+Stack",
         "default": ""
+      },
+      "habitOrder": {
+        "type": "string",
+        "title": "Habit order",
+        "description": "One habit name per line, in the order to show. Applies to every layout. Names not listed stay after, in TickTick order. Partial match.",
+        "default": "",
+        "ui:widget": "textarea"
       },
       "showDone": {
         "type": "boolean",
@@ -193,7 +201,7 @@
       "gridHabits": {
         "type": "string",
         "title": "Grid: habits",
-        "description": "One habit name per line, in the order to show. Applied after Sections to show. Empty shows every habit that passed the section filter.",
+        "description": "One habit name per line, in the order to show. Overrides Habit order for the grid, and hides anything not listed. Empty uses Habit order.",
         "default": "",
         "ui:widget": "textarea",
         "ui:showWhen": {

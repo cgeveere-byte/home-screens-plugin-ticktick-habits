@@ -3,7 +3,7 @@ import { icons as lucideIcons } from 'lucide-react';
 import { hostFrameStyle } from './host-style';
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.52';
+const VERSION = '1.0.53';
 
 const DAY_MAP = { SU: 0, MO: 1, TU: 2, WE: 3, TH: 4, FR: 5, SA: 6 };
 
@@ -793,7 +793,7 @@ export default function TickTickHabits({ config = {}, style = {} }) {
         const rtl = gridDirection === 'rtl';
         const today = habitNow();
         const stamp = yyyymmdd(today);
-        const habits = orderHabits(cards, gridHabits);
+        const habits = orderHabits(visibleCards, gridHabits);
         const perRow = Math.ceil(habits.length / rows) || 1;
         const bands = [];
         for (let i = 0; i < habits.length; i += perRow) bands.push(habits.slice(i, i + perRow));

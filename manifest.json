@@ -1,7 +1,7 @@
 {
   "id": "ticktick-habits",
   "name": "TickTick Habits",
-  "version": "1.0.51",
+  "version": "1.0.52",
   "description": "Today's TickTick habits: done and still due.",
   "author": "You",
   "license": "MIT",
@@ -178,7 +178,7 @@
       "gridHabits": {
         "type": "string",
         "title": "Grid: habits",
-        "description": "One habit name per line, in the order to show. Empty shows all. Names not listed are hidden.",
+        "description": "One habit name per line, in the order to show. Applied after Sections to show. Empty shows every habit that passed the section filter.",
         "default": "",
         "ui:widget": "textarea",
         "ui:showWhen": { "field": "layout", "equals": "grid" }

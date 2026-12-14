@@ -3,7 +3,7 @@ import { icons as lucideIcons } from 'lucide-react';
 import { hostFrameStyle } from './host-style';
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.55';
+const VERSION = '1.0.56';
 
 const DAY_MAP = { SU: 0, MO: 1, TU: 2, WE: 3, TH: 4, FR: 5, SA: 6 };
 
@@ -186,6 +186,8 @@ function lucideName(raw) {
     .toLowerCase();
 }
 
+const SQUARE = 'M5 3h14a2 2 0 012 2v14a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2z';
+
 const CUSTOM_ICONS = {
   'bed-number-2': [
     'M12.495 17H2',
@@ -194,7 +196,60 @@ const CUSTOM_ICONS = {
     'M2 8h18a2 2 0 012 2',
     'M6 8v9',
   ],
+  'square-number-3': [
+    'M12 12h3',
+    'M9 8h5a1 1 0 011 1v6a1 1 0 01-1 1H9',
+    SQUARE,
+  ],
+  'square-number-4': [
+    'M9 8v5h6',
+    'M15 8v8',
+    SQUARE,
+  ],
+  'square-number-5': [
+    'M15 8H9v4h5a1 1 0 011 1v2a1 1 0 01-1 1H9',
+    SQUARE,
+  ],
+  'square-number-6': [
+    'M15 9a3 3 0 00-3-1H10a1 1 0 00-1 1v6a1 1 0 001 1h4a1 1 0 001-1v-3H9',
+    SQUARE,
+  ],
+  'square-number-7': [
+    'M9 8h6l-4 8',
+    SQUARE,
+  ],
+  'square-number-8': [
+    'M9 8h6v3.5a.5.5 0 01-.5.5h-5a.5.5 0 01-.5-.5V8',
+    'M9 12.5h6V16a1 1 0 01-1 1H10a1 1 0 01-1-1v-3.5',
+    SQUARE,
+  ],
+  'square-number-9': [
+    'M15 12H9V8h6v8',
+    SQUARE,
+  ],
+  'square-sparkles': [
+    'M11 15H7',
+    'M15.41 2.49a.6.6 0 0 1 1.18 0l.63 3.334a1.2 1.2 0 0 0 .956.955l3.334.631a.6.6 0 0 1 0 1.18l-3.334.63a1.2 1.2 0 0 0-.955.956l-.631 3.334a.6.6 0 0 1-1.18 0l-.63-3.334a1.2 1.2 0 0 0-.956-.955L10.49 8.59a.6.6 0 0 1 0-1.18l3.334-.63a1.2 1.2 0 0 0 .955-.956z',
+    'M21 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h6',
+    'M9 13v4',
+  ],
 };
+
+function streakEnding(dayMap, stamp, offset) {
+  let n = 0;
+  for (let i = 0; i < 40; i++) {
+    const s = stampPlusDays(stamp, -(offset + i));
+    if (dayMap && dayMap[s] === 'done') n += 1;
+    else break;
+  }
+  return n;
+}
+
+function streakMark(n) {
+  if (n >= 10) return 'square-sparkles';
+  if (n >= 3) return `square-number-${n}`;
+  return '';
+}
 
 function LucideMark({ name, color, size, fill, strokeWidth = 1.75 }) {
   const raw = lucideName(name);
@@ -443,7 +498,7 @@ export default function TickTickHabits({ config = {}, style = {} }) {
       let checkinMap = {};
       let weekCount = {};
       const byDay = {};
-      const lookback = Math.max(14, Number(gridDays) || 7);
+      const lookback = Math.max(40, Number(gridDays) || 7);
       const historyFrom = stampPlusDays(stamp, -(lookback - 1));
 
       const isCompleteCheck = (c) => {
@@ -854,10 +909,15 @@ export default function TickTickHabits({ config = {}, style = {} }) {
                   const boxes = ordered.map((offset) => {
                     const s = stampPlusDays(stamp, -offset);
                     const state = (item.dayMap && item.dayMap[s]) || (offset === 0 ? item.todayState : 'none') || 'none';
+                    const mark = state === 'done' ? streakMark(streakEnding(item.dayMap, stamp, offset)) : '';
                     return (
                       <div key={offset} style={{ flex: '1 1 0', maxWidth: boxPx, minWidth: 0, display: 'flex', justifyContent: 'center' }}>
-                        <div style={{ width: '100%', minWidth: 0, aspectRatio: '1', containerType: 'size' }}>
-                          <StatusBox state={state} color={accent} fill />
+                        <div style={{ width: '100%', minWidth: 0, aspectRatio: '1', containerType: 'size', color: accent }}>
+                          {mark ? (
+                            <LucideMark name={mark} color={accent} fill strokeWidth={2} />
+                          ) : (
+                            <StatusBox state={state} color={accent} fill />
+                          )}
                         </div>
                       </div>
                     );

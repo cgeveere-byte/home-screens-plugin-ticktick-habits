@@ -1,7 +1,7 @@
 {
   "id": "ticktick-habits",
   "name": "TickTick Habits",
-  "version": "1.0.49",
+  "version": "1.0.50",
   "description": "Today's TickTick habits: done and still due.",
   "author": "You",
   "license": "MIT",
@@ -31,6 +31,7 @@
     "gridVSpacing": 1,
     "gridHSpacing": 1,
     "gridLabelSize": 1,
+    "gridTiltHeaders": true,
     "gridShowNames": false
   },
   "defaultSize": {
@@ -252,6 +253,13 @@
         "maximum": 3,
         "ui:widget": "slider",
         "ui:step": 0.05,
+        "ui:showWhen": { "field": "layout", "equals": "grid" }
+      },
+      "gridTiltHeaders": {
+        "type": "boolean",
+        "title": "Grid: tilt day headers",
+        "description": "Rotate TOD / YST / weekday labels 45° up-right so the grid can be tighter.",
+        "default": true,
         "ui:showWhen": { "field": "layout", "equals": "grid" }
       },
       "gridShowNames": {

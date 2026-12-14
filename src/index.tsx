@@ -3,7 +3,7 @@ import { icons as lucideIcons } from 'lucide-react';
 import { hostFrameStyle } from './host-style';
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.49';
+const VERSION = '1.0.50';
 
 const DAY_MAP = { SU: 0, MO: 1, TU: 2, WE: 3, TH: 4, FR: 5, SA: 6 };
 
@@ -377,6 +377,7 @@ export default function TickTickHabits({ config = {}, style = {} }) {
     gridVSpacing = 1,
     gridHSpacing = 1,
     gridLabelSize = 1,
+    gridTiltHeaders = true,
     gridShowNames = false,
   } = config;
 
@@ -814,13 +815,32 @@ export default function TickTickHabits({ config = {}, style = {} }) {
           <div style={{ flex: 1, minHeight: 0, overflow: 'auto', display: 'flex', flexDirection: 'column', gap: 10 }}>
             {bands.map((band, bi) => (
               <div key={bi} style={{ display: 'flex', flexDirection: 'column', gap: vGap, minWidth: 0 }}>
-                <div style={{ display: 'flex', alignItems: 'flex-end', gap: 6, minWidth: 0 }}>
+                <div style={{ display: 'flex', alignItems: 'flex-end', gap: 6, minWidth: 0, overflow: 'visible' }}>
                   {rtl ? null : <div style={{ width: iconCol, flexShrink: 0 }} />}
-                  <div style={{ flex: 1, minWidth: 0, display: 'flex', gap: hGap }}>
+                  <div style={{ flex: 1, minWidth: 0, display: 'flex', gap: hGap, overflow: 'visible' }}>
                     {ordered.map((offset) => (
-                      <span key={offset} style={{ flex: 1, minWidth: 0, textAlign: 'center', fontSize: labelPx, letterSpacing: 0.4, opacity: 0.55, lineHeight: 1 }}>
-                        {label(offset)}
-                      </span>
+                      gridTiltHeaders ? (
+                        <div key={offset} style={{ flex: 1, minWidth: 0, position: 'relative', height: Math.round(labelPx * 2.6), overflow: 'visible' }}>
+                          <span style={{
+                            position: 'absolute',
+                            left: '50%',
+                            bottom: 0,
+                            transform: 'rotate(-45deg)',
+                            transformOrigin: 'left bottom',
+                            fontSize: labelPx,
+                            letterSpacing: 0.4,
+                            opacity: 0.55,
+                            lineHeight: 1,
+                            whiteSpace: 'nowrap',
+                          }}>
+                            {label(offset)}
+                          </span>
+                        </div>
+                      ) : (
+                        <span key={offset} style={{ flex: 1, minWidth: 0, textAlign: 'center', fontSize: labelPx, letterSpacing: 0.4, opacity: 0.55, lineHeight: 1 }}>
+                          {label(offset)}
+                        </span>
+                      )
                     ))}
                   </div>
                   {rtl ? <div style={{ width: iconCol, flexShrink: 0 }} /> : null}

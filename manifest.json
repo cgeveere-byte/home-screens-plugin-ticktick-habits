@@ -1,7 +1,7 @@
 {
   "id": "ticktick-habits",
   "name": "TickTick Habits",
-  "version": "1.0.43",
+  "version": "1.0.44",
   "description": "Today's TickTick habits: done and still due.",
   "author": "You",
   "license": "MIT",
@@ -19,7 +19,13 @@
     "layout": "kanban",
     "cardFlow": "auto",
     "cardColors": "",
-    "cardIcons": ""
+    "cardIcons": "",
+    "gridDays": 7,
+    "gridRows": 1,
+    "gridDirection": "ltr",
+    "gridHabits": "",
+    "gridColors": "",
+    "gridIcons": ""
   },
   "defaultSize": {
     "w": 320,
@@ -86,10 +92,11 @@
       "layout": {
         "type": "string",
         "title": "Layout",
-        "description": "Kanban is the compact section view. Cards is a large focus view with status, a mark, and the last 14 days.",
+        "description": "Kanban is the compact section view. Cards is a large focus view. Grid is an icon-only day grid.",
         "enum": [
           "kanban",
-          "cards"
+          "cards",
+          "grid"
         ],
         "default": "kanban"
       },
@@ -134,6 +141,57 @@
           "field": "layout",
           "equals": "cards"
         }
+      },
+      "gridDays": {
+        "type": "integer",
+        "title": "Grid: days to show",
+        "description": "Including today. Boxes run from today backward.",
+        "default": 7,
+        "minimum": 1,
+        "maximum": 31,
+        "ui:showWhen": { "field": "layout", "equals": "grid" }
+      },
+      "gridRows": {
+        "type": "integer",
+        "title": "Grid: habit rows",
+        "description": "1 or 2. Habits are split evenly across the rows.",
+        "default": 1,
+        "minimum": 1,
+        "maximum": 2,
+        "ui:showWhen": { "field": "layout", "equals": "grid" }
+      },
+      "gridDirection": {
+        "type": "string",
+        "title": "Grid: direction",
+        "description": "LTR puts the icon on the left. RTL is the mirror, icon on the right. The box nearest the icon is always today.",
+        "enum": ["ltr", "rtl"],
+        "enumNames": ["Left to right", "Right to left"],
+        "default": "ltr",
+        "ui:showWhen": { "field": "layout", "equals": "grid" }
+      },
+      "gridHabits": {
+        "type": "string",
+        "title": "Grid: habits",
+        "description": "One habit name per line, in the order to show. Empty shows all. Names not listed are hidden.",
+        "default": "",
+        "ui:widget": "textarea",
+        "ui:showWhen": { "field": "layout", "equals": "grid" }
+      },
+      "gridColors": {
+        "type": "string",
+        "title": "Grid: colors",
+        "description": "One color per line, matching habit order. Or Name: #hex. A blank line keeps the default.",
+        "default": "",
+        "ui:widget": "textarea",
+        "ui:showWhen": { "field": "layout", "equals": "grid" }
+      },
+      "gridIcons": {
+        "type": "string",
+        "title": "Grid: Lucide icons",
+        "description": "One Lucide icon name per line, matching habit order. Or Name: icon. Example: dumbbell",
+        "default": "",
+        "ui:widget": "textarea",
+        "ui:showWhen": { "field": "layout", "equals": "grid" }
       }
     }
   }

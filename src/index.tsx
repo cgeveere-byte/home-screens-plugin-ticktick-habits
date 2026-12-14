@@ -3,7 +3,7 @@ import { icons as lucideIcons } from 'lucide-react';
 import { hostFrameStyle } from './host-style';
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.43';
+const VERSION = '1.0.44';
 
 const DAY_MAP = { SU: 0, MO: 1, TU: 2, WE: 3, TH: 4, FR: 5, SA: 6 };
 
@@ -200,6 +200,41 @@ function LucideMark({ name, color, size, fill, strokeWidth = 1.75 }) {
   );
 }
 
+function dayLabel(offset, today) {
+  if (offset === 0) return 'TOD';
+  if (offset === 1) return 'YST';
+  const d = new Date(today);
+  d.setDate(today.getDate() - offset);
+  return ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'][d.getDay()];
+}
+
+function namedOrIndex(lines, index, name) {
+  const n = String(name || '').toLowerCase();
+  for (const line of lines) {
+    const raw = line.trim();
+    if (!raw || !raw.includes(':')) continue;
+    const [left, ...rest] = raw.split(':');
+    if (n.includes(left.trim().toLowerCase())) return rest.join(':').trim();
+  }
+  return (lines[index] || '').trim();
+}
+
+function orderHabits(cards, raw) {
+  const lines = linesOf(raw).map((s) => s.trim()).filter(Boolean);
+  if (!lines.length) return cards;
+  const used = new Set();
+  const out = [];
+  lines.forEach((line) => {
+    const key = line.toLowerCase();
+    const hit = cards.find((c) => !used.has(c.id) && String(c.name || '').toLowerCase().includes(key));
+    if (hit) {
+      used.add(hit.id);
+      out.push(hit);
+    }
+  });
+  return out;
+}
+
 function linesOf(raw) {
   return String(raw || '').replace(/\r/g, '').split('\n');
 }
@@ -301,6 +336,12 @@ export default function TickTickHabits({ config = {}, style = {} }) {
     cardFlow = 'auto',
     cardColors = '',
     cardIcons = '',
+    gridDays = 7,
+    gridRows = 1,
+    gridDirection = 'ltr',
+    gridHabits = '',
+    gridColors = '',
+    gridIcons = '',
   } = config;
 
   const [debouncedSections, setDebouncedSections] = useState(sectionsFilter);
@@ -366,7 +407,8 @@ export default function TickTickHabits({ config = {}, style = {} }) {
       let checkinMap = {};
       let weekCount = {};
       const byDay = {};
-      const historyFrom = stampPlusDays(stamp, -14);
+      const lookback = Math.max(14, Number(gridDays) || 7);
+      const historyFrom = stampPlusDays(stamp, -(lookback - 1));
 
       const isCompleteCheck = (c) => {
         const status = Number(c.status);
@@ -455,6 +497,7 @@ export default function TickTickHabits({ config = {}, style = {} }) {
           sectionName: sectionMap[h.sectionId] || 'Other',
           doneToday,
           history,
+          dayMap: (byDay[h.id] && { ...byDay[h.id] }) || {},
           streak,
           todayState,
         };
@@ -708,7 +751,62 @@ export default function TickTickHabits({ config = {}, style = {} }) {
       {error && <div style={{ color: '#f87171', fontSize: '0.9em' }}>{error}</div>}
       {loading && done.length === 0 && due.length === 0 && <div style={{ opacity: 0.6 }}>Loading…</div>}
 
-      {layout === 'cards' ? (
+      {layout === 'grid' ? (() => {
+        const days = Math.max(1, Math.min(31, Number(gridDays) || 7));
+        const rows = Math.max(1, Math.min(2, Number(gridRows) || 1));
+        const rtl = gridDirection === 'rtl';
+        const today = habitNow();
+        const stamp = yyyymmdd(today);
+        const habits = orderHabits(cards, gridHabits);
+        const perRow = Math.ceil(habits.length / rows) || 1;
+        const bands = [];
+        for (let i = 0; i < habits.length; i += perRow) bands.push(habits.slice(i, i + perRow));
+        const offsets = Array.from({ length: days }, (_, i) => i);
+        const ordered = rtl ? [...offsets].reverse() : offsets;
+        const colorLines = linesOf(gridColors);
+        const iconLines = linesOf(gridIcons);
+        const label = (offset) => dayLabel(offset, today);
+        return (
+          <div style={{ flex: 1, minHeight: 0, overflow: 'auto', display: 'flex', flexDirection: 'column', gap: 10 }}>
+            {bands.map((band, bi) => (
+              <div key={bi} style={{ display: 'flex', flexDirection: 'column', gap: 4, minWidth: 0 }}>
+                {band.map((item, hi) => {
+                  const index = bi * perRow + hi;
+                  const accent = namedOrIndex(colorLines, index, item.name) || item.color || '#60a5fa';
+                  const icon = namedOrIndex(iconLines, index, item.name) || 'circle';
+                  const boxes = ordered.map((offset) => {
+                    const s = stampPlusDays(stamp, -offset);
+                    const state = (item.dayMap && item.dayMap[s]) || (offset === 0 ? item.todayState : 'none') || 'none';
+                    return (
+                      <div key={offset} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, minWidth: 0, flex: 1 }}>
+                        {hi === 0 && (
+                          <span style={{ fontSize: 9, letterSpacing: 0.4, opacity: 0.55, lineHeight: 1 }}>{label(offset)}</span>
+                        )}
+                        <div style={{ width: '100%', aspectRatio: '1', containerType: 'size' }}>
+                          <StatusBox state={state} color={accent} fill />
+                        </div>
+                      </div>
+                    );
+                  });
+                  const iconEl = (
+                    <div style={{ width: 28, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', color: accent, alignSelf: 'flex-end', paddingBottom: 2 }}>
+                      <LucideMark name={icon} color={accent} size={22} strokeWidth={2.25} />
+                    </div>
+                  );
+                  return (
+                    <div key={item.id} style={{ display: 'flex', alignItems: 'flex-end', gap: 6, minWidth: 0 }}>
+                      {rtl ? null : iconEl}
+                      <div style={{ flex: 1, minWidth: 0, display: 'flex', gap: 3 }}>{boxes}</div>
+                      {rtl ? iconEl : null}
+                    </div>
+                  );
+                })}
+              </div>
+            ))}
+            {habits.length === 0 && <div style={{ opacity: 0.6 }}>No habits. List names under Grid: habits.</div>}
+          </div>
+        );
+      })() : layout === 'cards' ? (
         <div
           style={{
             flex: 1,

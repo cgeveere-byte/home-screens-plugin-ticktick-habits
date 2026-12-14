@@ -1,7 +1,7 @@
 {
   "id": "ticktick-habits",
   "name": "TickTick Habits",
-  "version": "1.0.45",
+  "version": "1.0.46",
   "description": "Today's TickTick habits: done and still due.",
   "author": "You",
   "license": "MIT",
@@ -27,7 +27,10 @@
     "gridColors": "",
     "gridIcons": "",
     "gridIconSize": 1,
-    "gridBoxSize": 1
+    "gridBoxSize": 1,
+    "gridVSpacing": 1,
+    "gridHSpacing": 1,
+    "gridShowNames": false
   },
   "defaultSize": {
     "w": 320,
@@ -213,6 +216,33 @@
         "minimum": 0.5,
         "maximum": 3,
         "ui:widget": "slider",
+        "ui:showWhen": { "field": "layout", "equals": "grid" }
+      },
+      "gridVSpacing": {
+        "type": "number",
+        "title": "Grid: vertical spacing",
+        "description": "Relative space between habit rows.",
+        "default": 1,
+        "minimum": 0,
+        "maximum": 3,
+        "ui:widget": "slider",
+        "ui:showWhen": { "field": "layout", "equals": "grid" }
+      },
+      "gridHSpacing": {
+        "type": "number",
+        "title": "Grid: horizontal spacing",
+        "description": "Relative space between the day checkboxes.",
+        "default": 1,
+        "minimum": 0,
+        "maximum": 3,
+        "ui:widget": "slider",
+        "ui:showWhen": { "field": "layout", "equals": "grid" }
+      },
+      "gridShowNames": {
+        "type": "boolean",
+        "title": "Grid: show habit names",
+        "description": "Temporary. Shows the name beside the icon so you can match icons.",
+        "default": false,
         "ui:showWhen": { "field": "layout", "equals": "grid" }
       }
     }

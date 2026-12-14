@@ -3,7 +3,7 @@ import { icons as lucideIcons } from 'lucide-react';
 import { hostFrameStyle } from './host-style';
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.45';
+const VERSION = '1.0.46';
 
 const DAY_MAP = { SU: 0, MO: 1, TU: 2, WE: 3, TH: 4, FR: 5, SA: 6 };
 
@@ -344,6 +344,9 @@ export default function TickTickHabits({ config = {}, style = {} }) {
     gridIcons = '',
     gridIconSize = 1,
     gridBoxSize = 1,
+    gridVSpacing = 1,
+    gridHSpacing = 1,
+    gridShowNames = false,
   } = config;
 
   const [debouncedSections, setDebouncedSections] = useState(sectionsFilter);
@@ -770,16 +773,18 @@ export default function TickTickHabits({ config = {}, style = {} }) {
         const label = (offset) => dayLabel(offset, today);
         const iconScale = Math.max(0.5, Number(gridIconSize) || 1);
         const boxScale = Math.max(0.5, Number(gridBoxSize) || 1);
+        const vGap = Math.round(4 * Math.max(0, Number(gridVSpacing) || 0));
+        const hGap = Math.round(3 * Math.max(0, Number(gridHSpacing) || 0));
         const iconPx = Math.round(22 * iconScale);
         const boxPx = Math.round(26 * boxScale);
-        const iconCol = Math.max(iconPx + 4, 24);
+        const iconCol = gridShowNames ? Math.max(iconPx + 80, 100) : Math.max(iconPx + 4, 24);
         return (
           <div style={{ flex: 1, minHeight: 0, overflow: 'auto', display: 'flex', flexDirection: 'column', gap: 10 }}>
             {bands.map((band, bi) => (
-              <div key={bi} style={{ display: 'flex', flexDirection: 'column', gap: 4, minWidth: 0 }}>
+              <div key={bi} style={{ display: 'flex', flexDirection: 'column', gap: vGap, minWidth: 0 }}>
                 <div style={{ display: 'flex', alignItems: 'flex-end', gap: 6, minWidth: 0 }}>
                   {rtl ? null : <div style={{ width: iconCol, flexShrink: 0 }} />}
-                  <div style={{ flex: 1, minWidth: 0, display: 'flex', gap: 3 }}>
+                  <div style={{ flex: 1, minWidth: 0, display: 'flex', gap: hGap }}>
                     {ordered.map((offset) => (
                       <span key={offset} style={{ flex: 1, minWidth: 0, textAlign: 'center', fontSize: 9, letterSpacing: 0.4, opacity: 0.55, lineHeight: 1 }}>
                         {label(offset)}
@@ -804,14 +809,19 @@ export default function TickTickHabits({ config = {}, style = {} }) {
                     );
                   });
                   const iconEl = (
-                    <div style={{ width: iconCol, height: boxPx, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', color: accent }}>
+                    <div style={{ width: iconCol, height: boxPx, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', color: accent, gap: 4 }}>
                       <LucideMark name={icon} color={accent} size={iconPx} strokeWidth={2.25} />
+                      {gridShowNames && (
+                        <span style={{ fontSize: 10, lineHeight: 1.1, maxWidth: 72, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                          {item.name}
+                        </span>
+                      )}
                     </div>
                   );
                   return (
                     <div key={item.id} style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
                       {rtl ? null : iconEl}
-                      <div style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 3 }}>{boxes}</div>
+                      <div style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: hGap }}>{boxes}</div>
                       {rtl ? iconEl : null}
                     </div>
                   );

@@ -3,7 +3,7 @@ import { icons as lucideIcons } from 'lucide-react';
 import { hostFrameStyle } from './host-style';
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.61';
+const VERSION = '1.0.62';
 
 const DAY_MAP = { SU: 0, MO: 1, TU: 2, WE: 3, TH: 4, FR: 5, SA: 6 };
 
@@ -422,7 +422,7 @@ function StatusBox({ state, size = 28, color, fill = false, letter = '', icon: i
           display: 'flex',
           animation: sparkle ? 'sparkleShimmer 2.4s ease-in-out infinite' : undefined,
         }}>
-          <LucideMark name={icon} color={glyphColor} size={iconSize} fill={fill} strokeWidth={3.25} />
+          <LucideMark name={icon} color={glyphColor} size={iconSize} fill={fill} strokeWidth={numbered ? 1.8 : 3.25} />
         </span>
       ) : letter ? (
         <span style={{ fontSize: fill ? '62cqw' : Math.round(px * 0.42), lineHeight: 1, opacity: 0.7, fontWeight: 600 }}>{letter}</span>

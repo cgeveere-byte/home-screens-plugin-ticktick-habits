@@ -3,7 +3,7 @@ import { icons as lucideIcons } from 'lucide-react';
 import { hostFrameStyle } from './host-style';
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.67';
+const VERSION = '1.0.68';
 
 const DAY_MAP = { SU: 0, MO: 1, TU: 2, WE: 3, TH: 4, FR: 5, SA: 6 };
 
@@ -415,6 +415,7 @@ function StatusBox({ state, size = 28, color, fill = false, letter = '', icon: i
         maxWidth: '100%',
         maxHeight: '100%',
         aspectRatio: '1',
+        flexShrink: 0,
         boxSizing: 'border-box',
         border: fill
           ? '1.5px solid ' + accent
@@ -989,8 +990,8 @@ export default function TickTickHabits({ config = {}, style = {} }) {
                       : null;
                     const mark = state === 'done' ? streakMark(streakEnding(item.dayMap, stamp, offset)) : '';
                     return (
-                      <div key={offset} style={{ width: boxPx, height: boxPx, flex: `0 1 ${boxPx}px`, minWidth: 0, display: 'flex', justifyContent: 'center', overflow: 'visible' }}>
-                        <div style={{ width: '100%', minWidth: 0, aspectRatio: '1', containerType: 'size', overflow: 'visible' }}>
+                      <div key={offset} style={{ width: boxPx, height: boxPx, flex: `0 0 ${boxPx}px`, aspectRatio: '1', display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
+                        <div style={{ width: boxPx, height: boxPx, aspectRatio: '1', containerType: 'size' }}>
                           <StatusBox state={state} color={accent} fill icon={mark} progress={progressView} />
                         </div>
                       </div>

@@ -3,7 +3,7 @@ import { icons as lucideIcons } from 'lucide-react';
 import { hostFrameStyle } from './host-style';
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.70';
+const VERSION = '1.0.71';
 
 const DAY_MAP = { SU: 0, MO: 1, TU: 2, WE: 3, TH: 4, FR: 5, SA: 6 };
 
@@ -142,7 +142,7 @@ function clearHabitCaches() {
   } catch {}
 }
 
-async function checkInHabit(habitId, value = 1) {
+async function checkInHabit(habitId, value = 1, extra = {}) {
   if (!pluginFetch || !habitId) return { ok: false };
   try {
     const res = await pluginFetch('ticktick-habits', {
@@ -153,6 +153,9 @@ async function checkInHabit(habitId, value = 1) {
         token: '7bebd6878979e49fe8b46f98da5f28398cfe9cdb31838cb8',
         habitId,
         value,
+        stamp: extra.stamp,
+        status: extra.status,
+        goal: extra.goal,
       }),
     });
     const result = await res.json();
@@ -506,6 +509,8 @@ export default function TickTickHabits({ config = {}, style = {} }) {
   const [loading, setLoading] = useState(false);
   const [lastSynced, setLastSynced] = useState(boot.synced ? new Date(boot.synced) : null);
   const [mismatches, setMismatches] = useState({});
+  const [picker, setPicker] = useState(null);
+  const saveTimers = useRef({});
 
   const fetchHabits = async () => {
     if (!pluginFetch) return;
@@ -744,6 +749,52 @@ export default function TickTickHabits({ config = {}, style = {} }) {
     } finally {
       setLoading(false);
     }
+  };
+
+  const queueDaySave = (habitId, stamp, value, status, goal) => {
+    const key = `${habitId}:${stamp}`;
+    if (saveTimers.current[key]) clearTimeout(saveTimers.current[key]);
+    saveTimers.current[key] = setTimeout(async () => {
+      delete saveTimers.current[key];
+      await checkInHabit(habitId, value, { stamp, status, goal });
+      fetchHabits();
+    }, 10000);
+  };
+
+  const applyDay = (habitId, stamp, state, value, goal) => {
+    const patch = (item) => {
+      if (item.id !== habitId) return item;
+      const dayMap = { ...(item.dayMap || {}) };
+      const dayProgress = { ...(item.dayProgress || {}) };
+      if (state === 'none') delete dayMap[stamp];
+      else dayMap[stamp] = state;
+      dayProgress[stamp] = { value, goal };
+      const todayState = stamp === yyyymmdd(habitNow()) ? state : item.todayState;
+      return { ...item, dayMap, dayProgress, todayState, doneToday: todayState === 'done' };
+    };
+    setCards((prev) => prev.map(patch));
+    setSections((prev) => prev.map((sec) => ({ ...sec, items: sec.items.map(patch) })));
+  };
+
+  const handleDayClick = (item, stamp, state) => {
+    const goal = Math.max(1, Number(item.goal || 1));
+    if (goal > 1) {
+      setPicker({ habitId: item.id, stamp, goal });
+      return;
+    }
+    const next = state === 'done' ? 'miss' : state === 'miss' ? 'none' : 'done';
+    const value = next === 'done' ? 1 : 0;
+    const status = next === 'done' ? 2 : next === 'miss' ? 1 : 0;
+    applyDay(item.id, stamp, next, value, goal);
+    queueDaySave(item.id, stamp, value, status, goal);
+  };
+
+  const handlePickValue = (item, stamp, value, goal) => {
+    const state = value >= goal ? 'done' : value > 0 ? 'partial' : 'none';
+    const status = state === 'done' ? 2 : 0;
+    applyDay(item.id, stamp, state, value, goal);
+    queueDaySave(item.id, stamp, value, status, goal);
+    setPicker(null);
   };
 
   const handleToggle = async (item) => {
@@ -1009,10 +1060,26 @@ export default function TickTickHabits({ config = {}, style = {} }) {
                       : null;
                     const mark = state === 'done' ? streakMark(streakEnding(item.dayMap, stamp, offset)) : '';
                     return (
-                      <div key={offset} style={{ width: boxPx, height: boxPx, flex: `0 0 ${boxPx}px`, aspectRatio: '1', display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
-                        <div style={{ width: boxPx, height: boxPx, aspectRatio: '1', containerType: 'size' }}>
+                      <div key={offset} style={{ width: boxPx, height: boxPx, flex: `0 0 ${boxPx}px`, aspectRatio: '1', display: 'flex', justifyContent: 'center', alignItems: 'center', position: 'relative' }}>
+                        <div
+                          style={{ width: boxPx, height: boxPx, aspectRatio: '1', containerType: 'size', cursor: 'pointer' }}
+                          onClick={(e) => { e.stopPropagation(); handleDayClick(item, s, state); }}
+                        >
                           <StatusBox state={state} color={accent} fill icon={mark} progress={progressView} />
                         </div>
+                        {picker && picker.habitId === item.id && String(picker.stamp) === String(s) && (
+                          <div style={{ position: 'absolute', top: '100%', left: '50%', transform: 'translateX(-50%)', zIndex: 30, marginTop: 4, background: '#111827', border: '1px solid rgba(255,255,255,0.2)', borderRadius: 6, overflow: 'hidden', minWidth: 36 }}>
+                            {Array.from({ length: picker.goal + 1 }, (_, n) => (
+                              <div
+                                key={n}
+                                onClick={(e) => { e.stopPropagation(); handlePickValue(item, s, n, picker.goal); }}
+                                style={{ padding: '6px 10px', textAlign: 'center', fontSize: 13, fontWeight: 700, cursor: 'pointer' }}
+                              >
+                                {n}
+                              </div>
+                            ))}
+                          </div>
+                        )}
                       </div>
                     );
                   });

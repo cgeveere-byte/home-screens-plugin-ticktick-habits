@@ -3,7 +3,7 @@ import { icons as lucideIcons } from 'lucide-react';
 import { hostFrameStyle } from './host-style';
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.71';
+const VERSION = '1.0.72';
 
 const DAY_MAP = { SU: 0, MO: 1, TU: 2, WE: 3, TH: 4, FR: 5, SA: 6 };
 
@@ -509,6 +509,7 @@ export default function TickTickHabits({ config = {}, style = {} }) {
   const [loading, setLoading] = useState(false);
   const [lastSynced, setLastSynced] = useState(boot.synced ? new Date(boot.synced) : null);
   const [mismatches, setMismatches] = useState({});
+  const [dayMismatches, setDayMismatches] = useState({});
   const [picker, setPicker] = useState(null);
   const saveTimers = useRef({});
 
@@ -751,13 +752,53 @@ export default function TickTickHabits({ config = {}, style = {} }) {
     }
   };
 
-  const queueDaySave = (habitId, stamp, value, status, goal) => {
+  const verifyDay = async (habitId, stamp, expected) => {
+    const key = `${habitId}:${stamp}`;
+    try {
+      const res = await pluginFetch('ticktick', {
+        url: `https://api.ticktick.com/open/v1/habit/checkins?habitIds=${encodeURIComponent(habitId)}&from=${stamp}&to=${stampPlusDays(stamp, 1)}`,
+        secretInjections: { header: { Authorization: 'Bearer {{api_token}}' } },
+        cacheTtlMs: 0,
+      });
+      if (!res.ok) throw new Error(`confirm ${res.status}`);
+      const data = await res.json();
+      const rows = Array.isArray(data) ? data : data && Array.isArray(data.checkins) ? data.checkins : data && typeof data === 'object' ? Object.values(data) : [];
+      let found = null;
+      rows.forEach((row) => {
+        const checks = row && (row.checkins || (row.stamp ? [row] : []));
+        (checks || []).forEach((c) => {
+          if (Number(c.stamp || c.checkinStamp) === Number(stamp)) found = c;
+        });
+      });
+      const landed = found ? classifyCheck(found, expected.goal) : 'none';
+      const landedValue = found ? Number(found.value || 0) : 0;
+      const stateOk = landed === expected.state;
+      const valueOk = expected.state === 'none' || landedValue === Number(expected.value);
+      if (!stateOk || !valueOk) {
+        setDayMismatches((prev) => ({ ...prev, [key]: true }));
+        setError(`Check-in did not land: sent ${expected.state} ${expected.value}, TickTick has ${landed} ${landedValue}`);
+        return;
+      }
+      setDayMismatches((prev) => { const next = { ...prev }; delete next[key]; return next; });
+    } catch (e) {
+      setDayMismatches((prev) => ({ ...prev, [key]: true }));
+      setError(`Could not confirm check-in: ${e.message || e}`);
+    }
+  };
+
+  const queueDaySave = (habitId, stamp, value, status, goal, state) => {
     const key = `${habitId}:${stamp}`;
     if (saveTimers.current[key]) clearTimeout(saveTimers.current[key]);
     saveTimers.current[key] = setTimeout(async () => {
       delete saveTimers.current[key];
-      await checkInHabit(habitId, value, { stamp, status, goal });
-      fetchHabits();
+      const result = await checkInHabit(habitId, value, { stamp, status, goal });
+      if (!result.ok) {
+        setDayMismatches((prev) => ({ ...prev, [key]: true }));
+        setError(result.error || 'Check-in failed');
+        return;
+      }
+      await fetchHabits();
+      await verifyDay(habitId, stamp, { state, value, goal });
     }, 10000);
   };
 
@@ -786,14 +827,14 @@ export default function TickTickHabits({ config = {}, style = {} }) {
     const value = next === 'done' ? 1 : 0;
     const status = next === 'done' ? 2 : next === 'miss' ? 1 : 0;
     applyDay(item.id, stamp, next, value, goal);
-    queueDaySave(item.id, stamp, value, status, goal);
+    queueDaySave(item.id, stamp, value, status, goal, next);
   };
 
   const handlePickValue = (item, stamp, value, goal) => {
     const state = value >= goal ? 'done' : value > 0 ? 'partial' : 'none';
     const status = state === 'done' ? 2 : 0;
     applyDay(item.id, stamp, state, value, goal);
-    queueDaySave(item.id, stamp, value, status, goal);
+    queueDaySave(item.id, stamp, value, status, goal, state);
     setPicker(null);
   };
 
@@ -1066,6 +1107,9 @@ export default function TickTickHabits({ config = {}, style = {} }) {
                           onClick={(e) => { e.stopPropagation(); handleDayClick(item, s, state); }}
                         >
                           <StatusBox state={state} color={accent} fill icon={mark} progress={progressView} />
+                          {dayMismatches[`${item.id}:${s}`] && (
+                            <span style={{ position: 'absolute', top: -2, right: -2, width: 7, height: 7, borderRadius: '50%', background: '#ef4444', border: '1px solid #1c1917' }} />
+                          )}
                         </div>
                         {picker && picker.habitId === item.id && String(picker.stamp) === String(s) && (
                           <div style={{ position: 'absolute', top: '100%', left: '50%', transform: 'translateX(-50%)', zIndex: 30, marginTop: 4, background: '#111827', border: '1px solid rgba(255,255,255,0.2)', borderRadius: 6, overflow: 'hidden', minWidth: 36 }}>

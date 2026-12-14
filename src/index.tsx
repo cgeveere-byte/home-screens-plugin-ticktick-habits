@@ -3,7 +3,7 @@ import { icons as lucideIcons } from 'lucide-react';
 import { hostFrameStyle } from './host-style';
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.66';
+const VERSION = '1.0.67';
 
 const DAY_MAP = { SU: 0, MO: 1, TU: 2, WE: 3, TH: 4, FR: 5, SA: 6 };
 
@@ -939,7 +939,6 @@ export default function TickTickHabits({ config = {}, style = {} }) {
         const hGap = asPx(gridHSpacing, 8, 8);
         const labelSize = titleFontSize > 0 ? `${titleFontSize}px` : '0.7em';
         const labelHeight = titleFontSize > 0 ? Math.round(titleFontSize * 2.6) : 24;
-        const labelSize = titleFontSize > 0 ? `${titleFontSize}px` : '0.7em';
         const iconCol = gridShowNames ? Math.max(iconPx + 80, 100) : Math.max(iconPx + 4, 24);
         return (
           <div style={{ flex: 1, minHeight: 0, minWidth: 0, overflowX: 'hidden', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 10, paddingTop: 8 }}>

@@ -15,7 +15,7 @@ function readStoredMismatch() {
     return null;
   }
 }
-const VERSION = '1.0.73';
+const VERSION = '1.0.74';
 
 const DAY_MAP = { SU: 0, MO: 1, TU: 2, WE: 3, TH: 4, FR: 5, SA: 6 };
 
@@ -155,26 +155,47 @@ function clearHabitCaches() {
 }
 
 async function checkInHabit(habitId, value = 1, extra = {}) {
-  if (!pluginFetch || !habitId) return { ok: false };
+  if (!pluginFetch || !habitId) return { ok: false, error: 'no fetch' };
+  const stamp = extra.stamp || yyyymmdd(habitNow());
+  const body = {
+    stamp: Number(stamp),
+    value: Number(value),
+    goal: Number(extra.goal || 1),
+    status: extra.status === undefined ? (Number(value) > 0 ? 2 : 0) : Number(extra.status),
+  };
   try {
-    const res = await pluginFetch('ticktick-habits', {
+    const res = await pluginFetch('ticktick', {
+      url: `https://api.ticktick.com/open/v1/habit/${encodeURIComponent(habitId)}/checkin`,
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      payload: JSON.stringify(body),
+      secretInjections: { header: { Authorization: 'Bearer {{api_token}}' } },
+      cacheTtlMs: 0,
+    });
+    if (res.ok) {
+      clearHabitCaches();
+      return { ok: true, via: 'open' };
+    }
+    const text = await res.text().catch(() => '');
+    const proxy = await pluginFetch('ticktick-habits', {
       url: 'http://127.0.0.1:4001/habit/checkin',
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       payload: JSON.stringify({
         token: '7bebd6878979e49fe8b46f98da5f28398cfe9cdb31838cb8',
         habitId,
-        value,
-        stamp: extra.stamp,
-        status: extra.status,
-        goal: extra.goal,
+        value: body.value,
+        stamp: body.stamp,
+        status: body.status,
+        goal: body.goal,
       }),
     });
-    const result = await res.json();
+    const result = await proxy.json().catch(() => ({ ok: false }));
     if (result.ok) {
       clearHabitCaches();
+      return result;
     }
-    return result;
+    return { ok: false, error: text || `check-in ${res.status}` };
   } catch (e) {
     return { ok: false, error: String(e) };
   }

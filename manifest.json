@@ -1,7 +1,7 @@
 {
   "id": "ticktick-habits",
   "name": "TickTick Habits",
-  "version": "1.0.47",
+  "version": "1.0.48",
   "description": "Today's TickTick habits: done and still due.",
   "author": "You",
   "license": "MIT",
@@ -30,6 +30,7 @@
     "gridBoxSize": 1,
     "gridVSpacing": 1,
     "gridHSpacing": 1,
+    "gridLabelSize": 1,
     "gridShowNames": false
   },
   "defaultSize": {
@@ -237,6 +238,17 @@
         "description": "Relative space between the day checkboxes.",
         "default": 1,
         "minimum": 0,
+        "maximum": 3,
+        "ui:widget": "slider",
+        "ui:step": 0.05,
+        "ui:showWhen": { "field": "layout", "equals": "grid" }
+      },
+      "gridLabelSize": {
+        "type": "number",
+        "title": "Grid: day header size",
+        "description": "Relative size of the TOD / YST / weekday labels. 1 is the default.",
+        "default": 1,
+        "minimum": 0.5,
         "maximum": 3,
         "ui:widget": "slider",
         "ui:step": 0.05,

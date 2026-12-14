@@ -3,7 +3,7 @@ import { icons as lucideIcons } from 'lucide-react';
 import { hostFrameStyle } from './host-style';
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.47';
+const VERSION = '1.0.48';
 
 const DAY_MAP = { SU: 0, MO: 1, TU: 2, WE: 3, TH: 4, FR: 5, SA: 6 };
 
@@ -346,6 +346,7 @@ export default function TickTickHabits({ config = {}, style = {} }) {
     gridBoxSize = 1,
     gridVSpacing = 1,
     gridHSpacing = 1,
+    gridLabelSize = 1,
     gridShowNames = false,
   } = config;
 
@@ -775,6 +776,7 @@ export default function TickTickHabits({ config = {}, style = {} }) {
         const boxScale = Math.max(0.5, Number(gridBoxSize) || 1);
         const vGap = Math.round(4 * Math.max(0, Number(gridVSpacing) || 0));
         const hGap = Math.round(3 * Math.max(0, Number(gridHSpacing) || 0));
+        const labelPx = Math.round(9 * Math.max(0.5, Number(gridLabelSize) || 1));
         const iconPx = Math.round(22 * iconScale);
         const boxPx = Math.round(26 * boxScale);
         const iconCol = gridShowNames ? Math.max(iconPx + 80, 100) : Math.max(iconPx + 4, 24);
@@ -786,7 +788,7 @@ export default function TickTickHabits({ config = {}, style = {} }) {
                   {rtl ? null : <div style={{ width: iconCol, flexShrink: 0 }} />}
                   <div style={{ flex: 1, minWidth: 0, display: 'flex', gap: hGap }}>
                     {ordered.map((offset) => (
-                      <span key={offset} style={{ flex: 1, minWidth: 0, textAlign: 'center', fontSize: 9, letterSpacing: 0.4, opacity: 0.55, lineHeight: 1 }}>
+                      <span key={offset} style={{ flex: 1, minWidth: 0, textAlign: 'center', fontSize: labelPx, letterSpacing: 0.4, opacity: 0.55, lineHeight: 1 }}>
                         {label(offset)}
                       </span>
                     ))}

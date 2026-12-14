@@ -3,7 +3,7 @@ import { icons as lucideIcons } from 'lucide-react';
 import { hostFrameStyle } from './host-style';
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.63';
+const VERSION = '1.0.64';
 
 const DAY_MAP = { SU: 0, MO: 1, TU: 2, WE: 3, TH: 4, FR: 5, SA: 6 };
 
@@ -224,15 +224,18 @@ function streakEnding(dayMap, stamp, offset) {
   let n = 0;
   for (let i = 0; i < 40; i++) {
     const s = stampPlusDays(stamp, -(offset + i));
-    if (dayMap && dayMap[s] === 'done') n += 1;
+    const state = dayMap && dayMap[s];
+    if (state === 'done') n += 1;
+    else if (state === 'partial') n += 0.5;
     else break;
   }
   return n;
 }
 
 function streakMark(n) {
-  if (n >= 10) return 'sparkles';
-  if (n >= 3) return `number-${n}`;
+  const whole = Math.floor(n);
+  if (whole >= 10) return 'sparkles';
+  if (whole >= 3) return `number-${whole}`;
   return '';
 }
 
@@ -1013,11 +1016,12 @@ export default function TickTickHabits({ config = {}, style = {} }) {
                     const s = stampPlusDays(stamp, -offset);
                     const count = habits.reduce((n, item) => {
                       const state = (item.dayMap && item.dayMap[s]) || (offset === 0 ? item.todayState : 'none') || 'none';
-                      return n + (state === 'done' ? 1 : 0);
+                      return n + (state === 'done' ? 1 : state === 'partial' ? 0.5 : 0);
                     }, 0);
+                    const shown = Number.isInteger(count) ? count : count.toFixed(1);
                     return (
                       <div key={offset} style={{ flex: '1 1 0', maxWidth: boxPx, minWidth: 0, textAlign: 'center', fontSize: labelSize, fontWeight: 700, lineHeight: 1 }}>
-                        {count}
+                        {shown}
                       </div>
                     );
                   })}

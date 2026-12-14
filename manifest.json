@@ -1,7 +1,7 @@
 {
   "id": "ticktick-habits",
   "name": "TickTick Habits",
-  "version": "1.0.46",
+  "version": "1.0.47",
   "description": "Today's TickTick habits: done and still due.",
   "author": "You",
   "license": "MIT",
@@ -206,6 +206,7 @@
         "minimum": 0.5,
         "maximum": 3,
         "ui:widget": "slider",
+        "ui:step": 0.05,
         "ui:showWhen": { "field": "layout", "equals": "grid" }
       },
       "gridBoxSize": {
@@ -216,6 +217,7 @@
         "minimum": 0.5,
         "maximum": 3,
         "ui:widget": "slider",
+        "ui:step": 0.05,
         "ui:showWhen": { "field": "layout", "equals": "grid" }
       },
       "gridVSpacing": {
@@ -226,6 +228,7 @@
         "minimum": 0,
         "maximum": 3,
         "ui:widget": "slider",
+        "ui:step": 0.05,
         "ui:showWhen": { "field": "layout", "equals": "grid" }
       },
       "gridHSpacing": {
@@ -236,6 +239,7 @@
         "minimum": 0,
         "maximum": 3,
         "ui:widget": "slider",
+        "ui:step": 0.05,
         "ui:showWhen": { "field": "layout", "equals": "grid" }
       },
       "gridShowNames": {

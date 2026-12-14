@@ -15,7 +15,7 @@ function readStoredMismatch() {
     return null;
   }
 }
-const VERSION = '1.0.74';
+const VERSION = '1.0.75';
 
 const DAY_MAP = { SU: 0, MO: 1, TU: 2, WE: 3, TH: 4, FR: 5, SA: 6 };
 
@@ -546,11 +546,13 @@ export default function TickTickHabits({ config = {}, style = {} }) {
   const [picker, setPicker] = useState(null);
   const mismatchRef = useRef(readStoredMismatch());
   const mismatchTimer = useRef(null);
+  const saveTimers = useRef({});
+  const pendingDays = useRef({});
 
   const fetchHabits = async () => {
     if (!pluginFetch) return;
     setLoading(true);
-    setError(null);
+    if (!mismatchRef.current) setError(null);
 
     try {
       const res = await pluginFetch('ticktick', {
@@ -745,7 +747,7 @@ export default function TickTickHabits({ config = {}, style = {} }) {
         if (!ordered.find((g) => g.id === k)) ordered.push(grouped[k]);
       });
       setSections(ordered);
-      setCards(cardItems);
+      setCards(applyPending(cardItems));
       setMismatches((prev) => {
         const next = {};
         Object.keys(prev).forEach((id) => {
@@ -785,6 +787,19 @@ export default function TickTickHabits({ config = {}, style = {} }) {
       setLoading(false);
     }
   };
+
+  const applyPending = (items) => items.map((item) => {
+    const edits = Object.values(pendingDays.current).filter((e) => e.habitId === item.id);
+    if (!edits.length) return item;
+    const dayMap = { ...(item.dayMap || {}) };
+    const dayProgress = { ...(item.dayProgress || {}) };
+    edits.forEach((e) => {
+      if (e.state === 'none') delete dayMap[e.stamp];
+      else dayMap[e.stamp] = e.state;
+      dayProgress[e.stamp] = { value: e.value, goal: e.goal };
+    });
+    return { ...item, dayMap, dayProgress };
+  });
 
   const clearMismatch = () => {
     mismatchRef.current = null;
@@ -843,6 +858,7 @@ export default function TickTickHabits({ config = {}, style = {} }) {
         raiseMismatch(key, `Check-in did not land: sent ${expected.state} ${expected.value}, TickTick has ${landed} ${landedValue}`);
         return;
       }
+      delete pendingDays.current[key];
       setDayMismatches((prev) => { const next = { ...prev }; delete next[key]; return next; });
       if (mismatchRef.current && !(mismatchRef.current.keys || []).some((k) => k !== key)) clearMismatch();
     } catch (e) {
@@ -866,6 +882,7 @@ export default function TickTickHabits({ config = {}, style = {} }) {
   };
 
   const applyDay = (habitId, stamp, state, value, goal) => {
+    pendingDays.current[`${habitId}:${stamp}`] = { habitId, stamp, state, value, goal };
     const patch = (item) => {
       if (item.id !== habitId) return item;
       const dayMap = { ...(item.dayMap || {}) };

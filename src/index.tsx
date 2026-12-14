@@ -3,7 +3,7 @@ import { icons as lucideIcons } from 'lucide-react';
 import { hostFrameStyle } from './host-style';
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.60';
+const VERSION = '1.0.61';
 
 const DAY_MAP = { SU: 0, MO: 1, TU: 2, WE: 3, TH: 4, FR: 5, SA: 6 };
 
@@ -390,7 +390,7 @@ function StatusBox({ state, size = 28, color, fill = false, letter = '', icon: i
   const sparkle = icon === 'sparkles';
   const numbered = icon.startsWith('number-');
   const glyphColor = sparkle ? complementaryColor(accent) : markColor;
-  const markSize = sparkle ? '78%' : numbered ? '100%' : (fill ? '55%' : iconSize);
+  const markSize = numbered ? '100%' : (fill ? '55%' : iconSize);
   return (
     <span
       onClick={onClick}
@@ -410,8 +410,8 @@ function StatusBox({ state, size = 28, color, fill = false, letter = '', icon: i
         justifyContent: 'center',
         background: state === 'done' ? accent : 'transparent',
         color: markColor,
-        overflow: sparkle ? 'visible' : 'hidden',
-        position: sparkle ? 'relative' : undefined,
+        overflow: 'hidden',
+        animation: sparkle ? 'sparkleBoxShimmer 3.2s ease-in-out infinite' : undefined,
         cursor: onClick ? 'pointer' : undefined,
       }}
     >
@@ -420,13 +420,9 @@ function StatusBox({ state, size = 28, color, fill = false, letter = '', icon: i
           width: markSize,
           height: markSize,
           display: 'flex',
-          position: sparkle ? 'absolute' : undefined,
-          top: sparkle ? '-22%' : undefined,
-          right: sparkle ? '-22%' : undefined,
           animation: sparkle ? 'sparkleShimmer 2.4s ease-in-out infinite' : undefined,
-          filter: sparkle ? `drop-shadow(0 0 3px ${glyphColor})` : undefined,
         }}>
-          <LucideMark name={icon} color={glyphColor} size={iconSize} fill={fill} strokeWidth={sparkle ? 2.4 : 3.25} />
+          <LucideMark name={icon} color={glyphColor} size={iconSize} fill={fill} strokeWidth={3.25} />
         </span>
       ) : letter ? (
         <span style={{ fontSize: fill ? '62cqw' : Math.round(px * 0.42), lineHeight: 1, opacity: 0.7, fontWeight: 600 }}>{letter}</span>
@@ -864,6 +860,10 @@ export default function TickTickHabits({ config = {}, style = {} }) {
         @keyframes sparkleShimmer {
           0%, 100% { opacity: 0.72; filter: brightness(0.95); }
           50% { opacity: 1; filter: brightness(1.45); }
+        }
+        @keyframes sparkleBoxShimmer {
+          0%, 100% { filter: brightness(1) saturate(1); }
+          50% { filter: brightness(1.2) saturate(1.2); }
         }
         @keyframes streakFanfare {
           0%, 100% { transform: scale(1); filter: brightness(1) drop-shadow(0 0 6px rgba(255,255,255,0.7)); }

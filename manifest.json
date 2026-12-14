@@ -1,7 +1,7 @@
 {
   "id": "ticktick-habits",
   "name": "TickTick Habits",
-  "version": "1.0.44",
+  "version": "1.0.45",
   "description": "Today's TickTick habits: done and still due.",
   "author": "You",
   "license": "MIT",
@@ -25,7 +25,9 @@
     "gridDirection": "ltr",
     "gridHabits": "",
     "gridColors": "",
-    "gridIcons": ""
+    "gridIcons": "",
+    "gridIconSize": 1,
+    "gridBoxSize": 1
   },
   "defaultSize": {
     "w": 320,
@@ -191,6 +193,26 @@
         "description": "One Lucide icon name per line, matching habit order. Or Name: icon. Example: dumbbell",
         "default": "",
         "ui:widget": "textarea",
+        "ui:showWhen": { "field": "layout", "equals": "grid" }
+      },
+      "gridIconSize": {
+        "type": "number",
+        "title": "Grid: icon size",
+        "description": "Relative size of the habit icons. 1 is the default.",
+        "default": 1,
+        "minimum": 0.5,
+        "maximum": 3,
+        "ui:widget": "slider",
+        "ui:showWhen": { "field": "layout", "equals": "grid" }
+      },
+      "gridBoxSize": {
+        "type": "number",
+        "title": "Grid: checkbox size",
+        "description": "Relative size of the day boxes. 1 is the default.",
+        "default": 1,
+        "minimum": 0.5,
+        "maximum": 3,
+        "ui:widget": "slider",
         "ui:showWhen": { "field": "layout", "equals": "grid" }
       }
     }

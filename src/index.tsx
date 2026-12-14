@@ -3,7 +3,7 @@ import { icons as lucideIcons } from 'lucide-react';
 import { hostFrameStyle } from './host-style';
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.44';
+const VERSION = '1.0.45';
 
 const DAY_MAP = { SU: 0, MO: 1, TU: 2, WE: 3, TH: 4, FR: 5, SA: 6 };
 
@@ -342,6 +342,8 @@ export default function TickTickHabits({ config = {}, style = {} }) {
     gridHabits = '',
     gridColors = '',
     gridIcons = '',
+    gridIconSize = 1,
+    gridBoxSize = 1,
   } = config;
 
   const [debouncedSections, setDebouncedSections] = useState(sectionsFilter);
@@ -766,10 +768,26 @@ export default function TickTickHabits({ config = {}, style = {} }) {
         const colorLines = linesOf(gridColors);
         const iconLines = linesOf(gridIcons);
         const label = (offset) => dayLabel(offset, today);
+        const iconScale = Math.max(0.5, Number(gridIconSize) || 1);
+        const boxScale = Math.max(0.5, Number(gridBoxSize) || 1);
+        const iconPx = Math.round(22 * iconScale);
+        const boxPx = Math.round(26 * boxScale);
+        const iconCol = Math.max(iconPx + 4, 24);
         return (
           <div style={{ flex: 1, minHeight: 0, overflow: 'auto', display: 'flex', flexDirection: 'column', gap: 10 }}>
             {bands.map((band, bi) => (
               <div key={bi} style={{ display: 'flex', flexDirection: 'column', gap: 4, minWidth: 0 }}>
+                <div style={{ display: 'flex', alignItems: 'flex-end', gap: 6, minWidth: 0 }}>
+                  {rtl ? null : <div style={{ width: iconCol, flexShrink: 0 }} />}
+                  <div style={{ flex: 1, minWidth: 0, display: 'flex', gap: 3 }}>
+                    {ordered.map((offset) => (
+                      <span key={offset} style={{ flex: 1, minWidth: 0, textAlign: 'center', fontSize: 9, letterSpacing: 0.4, opacity: 0.55, lineHeight: 1 }}>
+                        {label(offset)}
+                      </span>
+                    ))}
+                  </div>
+                  {rtl ? <div style={{ width: iconCol, flexShrink: 0 }} /> : null}
+                </div>
                 {band.map((item, hi) => {
                   const index = bi * perRow + hi;
                   const accent = namedOrIndex(colorLines, index, item.name) || item.color || '#60a5fa';
@@ -778,25 +796,22 @@ export default function TickTickHabits({ config = {}, style = {} }) {
                     const s = stampPlusDays(stamp, -offset);
                     const state = (item.dayMap && item.dayMap[s]) || (offset === 0 ? item.todayState : 'none') || 'none';
                     return (
-                      <div key={offset} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, minWidth: 0, flex: 1 }}>
-                        {hi === 0 && (
-                          <span style={{ fontSize: 9, letterSpacing: 0.4, opacity: 0.55, lineHeight: 1 }}>{label(offset)}</span>
-                        )}
-                        <div style={{ width: '100%', aspectRatio: '1', containerType: 'size' }}>
+                      <div key={offset} style={{ flex: 1, minWidth: 0, display: 'flex', justifyContent: 'center' }}>
+                        <div style={{ width: '100%', maxWidth: boxPx, aspectRatio: '1', containerType: 'size' }}>
                           <StatusBox state={state} color={accent} fill />
                         </div>
                       </div>
                     );
                   });
                   const iconEl = (
-                    <div style={{ width: 28, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', color: accent, alignSelf: 'flex-end', paddingBottom: 2 }}>
-                      <LucideMark name={icon} color={accent} size={22} strokeWidth={2.25} />
+                    <div style={{ width: iconCol, height: boxPx, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', color: accent }}>
+                      <LucideMark name={icon} color={accent} size={iconPx} strokeWidth={2.25} />
                     </div>
                   );
                   return (
-                    <div key={item.id} style={{ display: 'flex', alignItems: 'flex-end', gap: 6, minWidth: 0 }}>
+                    <div key={item.id} style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
                       {rtl ? null : iconEl}
-                      <div style={{ flex: 1, minWidth: 0, display: 'flex', gap: 3 }}>{boxes}</div>
+                      <div style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 3 }}>{boxes}</div>
                       {rtl ? iconEl : null}
                     </div>
                   );

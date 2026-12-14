@@ -1,7 +1,7 @@
 {
   "id": "ticktick-habits",
   "name": "TickTick Habits",
-  "version": "1.0.65",
+  "version": "1.0.66",
   "description": "Today's TickTick habits: done and still due.",
   "author": "You",
   "license": "MIT",
@@ -27,10 +27,10 @@
     "gridHabits": "",
     "gridColors": "",
     "gridIcons": "",
-    "gridIconSize": 1,
-    "gridBoxSize": 1,
-    "gridVSpacing": 1,
-    "gridHSpacing": 1,
+    "gridIconSize": 22,
+    "gridBoxSize": 26,
+    "gridVSpacing": 4,
+    "gridHSpacing": 8,
     "gridTiltHeaders": true,
     "gridShowNames": false
   },
@@ -233,59 +233,47 @@
       },
       "gridIconSize": {
         "type": "number",
-        "title": "Grid: icon size",
-        "description": "Relative size of the habit icons. 1 is the default.",
-        "default": 1,
-        "minimum": 0.5,
-        "maximum": 3,
+        "title": "Grid: icon size (px)",
+        "description": "Pixel size of the habit icons. Same value matches across modules.",
+        "default": 22,
+        "minimum": 12,
+        "maximum": 64,
         "ui:widget": "slider",
-        "ui:step": 0.05,
-        "ui:showWhen": {
-          "field": "layout",
-          "equals": "grid"
-        }
+        "ui:step": 1,
+        "ui:showWhen": { "field": "layout", "equals": "grid" }
       },
       "gridBoxSize": {
         "type": "number",
-        "title": "Grid: checkbox size",
-        "description": "Relative size of the day boxes. 1 is the default.",
-        "default": 1,
-        "minimum": 0.5,
-        "maximum": 3,
+        "title": "Grid: checkbox size (px)",
+        "description": "Pixel size of the day boxes. Same value matches across modules, regardless of row count.",
+        "default": 26,
+        "minimum": 12,
+        "maximum": 72,
         "ui:widget": "slider",
-        "ui:step": 0.05,
-        "ui:showWhen": {
-          "field": "layout",
-          "equals": "grid"
-        }
+        "ui:step": 1,
+        "ui:showWhen": { "field": "layout", "equals": "grid" }
       },
       "gridVSpacing": {
         "type": "number",
-        "title": "Grid: vertical spacing",
-        "description": "Relative space between habit rows.",
-        "default": 1,
+        "title": "Grid: vertical spacing (px)",
+        "description": "Pixels between habit rows.",
+        "default": 4,
         "minimum": 0,
-        "maximum": 3,
+        "maximum": 32,
         "ui:widget": "slider",
-        "ui:step": 0.05,
-        "ui:showWhen": {
-          "field": "layout",
-          "equals": "grid"
-        }
+        "ui:step": 1,
+        "ui:showWhen": { "field": "layout", "equals": "grid" }
       },
       "gridHSpacing": {
         "type": "number",
-        "title": "Grid: horizontal spacing",
-        "description": "Relative space between the day checkboxes.",
-        "default": 1,
+        "title": "Grid: horizontal spacing (px)",
+        "description": "Pixels between the day checkboxes.",
+        "default": 8,
         "minimum": 0,
-        "maximum": 3,
+        "maximum": 32,
         "ui:widget": "slider",
-        "ui:step": 0.05,
-        "ui:showWhen": {
-          "field": "layout",
-          "equals": "grid"
-        }
+        "ui:step": 1,
+        "ui:showWhen": { "field": "layout", "equals": "grid" }
       },
       "gridTiltHeaders": {
         "type": "boolean",

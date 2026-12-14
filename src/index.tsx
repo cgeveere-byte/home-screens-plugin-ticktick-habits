@@ -3,7 +3,7 @@ import { icons as lucideIcons } from 'lucide-react';
 import { hostFrameStyle } from './host-style';
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.54';
+const VERSION = '1.0.55';
 
 const DAY_MAP = { SU: 0, MO: 1, TU: 2, WE: 3, TH: 4, FR: 5, SA: 6 };
 
@@ -807,7 +807,7 @@ export default function TickTickHabits({ config = {}, style = {} }) {
         const iconScale = Math.max(0.5, Number(gridIconSize) || 1);
         const boxScale = Math.max(0.5, Number(gridBoxSize) || 1);
         const vGap = Math.round(4 * Math.max(0, Number(gridVSpacing) || 0));
-        const hGap = Math.round(3 * Math.max(0, Number(gridHSpacing) || 0));
+        const hGap = Math.round(8 * Math.max(0, Number(gridHSpacing) || 0));
         const labelSize = titleFontSize > 0 ? `${titleFontSize}px` : '0.7em';
         const labelHeight = titleFontSize > 0 ? Math.round(titleFontSize * 2.6) : 24;
         const iconPx = Math.round(22 * iconScale);
@@ -819,10 +819,10 @@ export default function TickTickHabits({ config = {}, style = {} }) {
               <div key={bi} style={{ display: 'flex', flexDirection: 'column', gap: vGap, minWidth: 0 }}>
                 <div style={{ display: 'flex', alignItems: 'flex-end', gap: 6, minWidth: 0, overflow: 'hidden' }}>
                   {rtl ? null : <div style={{ width: iconCol, flexShrink: 0 }} />}
-                  <div style={{ flex: 1, minWidth: 0, display: 'flex', gap: hGap, overflow: 'hidden' }}>
+                  <div style={{ flex: 1, minWidth: 0, display: 'flex', gap: hGap, justifyContent: 'center', overflow: 'hidden' }}>
                     {ordered.map((offset) => (
                       gridTiltHeaders ? (
-                        <div key={offset} style={{ flex: 1, minWidth: 0, position: 'relative', height: labelHeight, overflow: 'visible' }}>
+                        <div key={offset} style={{ flex: '1 1 0', maxWidth: boxPx, minWidth: 0, position: 'relative', height: labelHeight, overflow: 'visible' }}>
                           <span style={{
                             position: 'absolute',
                             left: '50%',
@@ -839,7 +839,7 @@ export default function TickTickHabits({ config = {}, style = {} }) {
                           </span>
                         </div>
                       ) : (
-                        <span key={offset} style={{ flex: 1, minWidth: 0, textAlign: 'center', fontSize: labelSize, letterSpacing: 0.4, opacity: 0.55, lineHeight: 1 }}>
+                        <span key={offset} style={{ flex: '1 1 0', maxWidth: boxPx, minWidth: 0, textAlign: 'center', fontSize: labelSize, letterSpacing: 0.4, opacity: 0.55, lineHeight: 1 }}>
                           {label(offset)}
                         </span>
                       )
@@ -855,8 +855,8 @@ export default function TickTickHabits({ config = {}, style = {} }) {
                     const s = stampPlusDays(stamp, -offset);
                     const state = (item.dayMap && item.dayMap[s]) || (offset === 0 ? item.todayState : 'none') || 'none';
                     return (
-                      <div key={offset} style={{ flex: 1, minWidth: 0, display: 'flex', justifyContent: 'center' }}>
-                        <div style={{ width: '100%', maxWidth: boxPx, minWidth: 0, aspectRatio: '1', containerType: 'size' }}>
+                      <div key={offset} style={{ flex: '1 1 0', maxWidth: boxPx, minWidth: 0, display: 'flex', justifyContent: 'center' }}>
+                        <div style={{ width: '100%', minWidth: 0, aspectRatio: '1', containerType: 'size' }}>
                           <StatusBox state={state} color={accent} fill />
                         </div>
                       </div>
@@ -875,7 +875,7 @@ export default function TickTickHabits({ config = {}, style = {} }) {
                   return (
                     <div key={item.id} style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0, overflow: 'hidden' }}>
                       {rtl ? null : iconEl}
-                      <div style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: hGap }}>{boxes}</div>
+                      <div style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: hGap }}>{boxes}</div>
                       {rtl ? iconEl : null}
                     </div>
                   );
@@ -887,7 +887,7 @@ export default function TickTickHabits({ config = {}, style = {} }) {
                 {rtl ? null : (
                   <div style={{ width: iconCol, flexShrink: 0, textAlign: 'center', fontSize: labelSize, fontWeight: 700 }}>Σ</div>
                 )}
-                <div style={{ flex: 1, minWidth: 0, display: 'flex', gap: hGap }}>
+                <div style={{ flex: 1, minWidth: 0, display: 'flex', gap: hGap, justifyContent: 'center' }}>
                   {ordered.map((offset) => {
                     const s = stampPlusDays(stamp, -offset);
                     const count = habits.reduce((n, item) => {
@@ -895,7 +895,7 @@ export default function TickTickHabits({ config = {}, style = {} }) {
                       return n + (state === 'done' ? 1 : 0);
                     }, 0);
                     return (
-                      <div key={offset} style={{ flex: 1, minWidth: 0, textAlign: 'center', fontSize: labelSize, fontWeight: 700, lineHeight: 1 }}>
+                      <div key={offset} style={{ flex: '1 1 0', maxWidth: boxPx, minWidth: 0, textAlign: 'center', fontSize: labelSize, fontWeight: 700, lineHeight: 1 }}>
                         {count}
                       </div>
                     );

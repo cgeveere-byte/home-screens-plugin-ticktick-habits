@@ -3,7 +3,7 @@ import { icons as lucideIcons } from 'lucide-react';
 import { hostFrameStyle } from './host-style';
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.69';
+const VERSION = '1.0.70';
 
 const DAY_MAP = { SU: 0, MO: 1, TU: 2, WE: 3, TH: 4, FR: 5, SA: 6 };
 
@@ -954,12 +954,18 @@ export default function TickTickHabits({ config = {}, style = {} }) {
         const iconCol = gridShowNames ? Math.max(iconPx + 80, 100) : Math.max(iconPx + 4, 24);
         const streakCol = Math.max(boxPx, 28);
         const streakText = (n) => (Number.isInteger(n) ? n : n.toFixed(1));
+        const streakOpacity = (n) => (n > 1 ? 1 : n === 1 ? 0.7 : n > 0 ? 0.7 : 0.2);
+        const zapHeader = (
+          <div style={{ width: streakCol, height: labelHeight, flexShrink: 0, display: 'flex', alignItems: 'flex-end', justifyContent: 'center', opacity: 0.55 }}>
+            <LucideMark name="zap" size={Math.max(12, Math.round(iconPx * 0.7))} strokeWidth={2.25} />
+          </div>
+        );
         return (
           <div style={{ flex: 1, minHeight: 0, minWidth: 0, overflowX: 'hidden', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 10, paddingTop: 8 }}>
             {bands.map((band, bi) => (
               <div key={bi} style={{ display: 'flex', flexDirection: 'column', gap: vGap, minWidth: 0 }}>
                 <div style={{ display: 'flex', alignItems: 'flex-end', gap: 6, minWidth: 0, overflow: 'hidden' }}>
-                  {rtl ? <div style={{ width: streakCol, flexShrink: 0 }} /> : <div style={{ width: iconCol, flexShrink: 0 }} />}
+                  {rtl ? zapHeader : <div style={{ width: iconCol, flexShrink: 0 }} />}
                   <div style={{ flex: 1, minWidth: 0, display: 'flex', gap: hGap, justifyContent: 'center', overflow: 'hidden' }}>
                     {ordered.map((offset) => (
                       gridTiltHeaders ? (
@@ -986,7 +992,7 @@ export default function TickTickHabits({ config = {}, style = {} }) {
                       )
                     ))}
                   </div>
-                  {rtl ? <div style={{ width: iconCol, flexShrink: 0 }} /> : <div style={{ width: streakCol, flexShrink: 0 }} />}
+                  {rtl ? <div style={{ width: iconCol, flexShrink: 0 }} /> : zapHeader}
                 </div>
                 {band.map((item, hi) => {
                   const index = bi * perRow + hi;
@@ -1022,7 +1028,7 @@ export default function TickTickHabits({ config = {}, style = {} }) {
                   );
                   const streak = currentStreak(item.dayMap, stamp);
                   const streakEl = (
-                    <div style={{ width: streakCol, height: boxPx, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: labelSize, fontWeight: 700, opacity: 0.7, lineHeight: 1 }}>
+                    <div style={{ width: streakCol, height: boxPx, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: labelSize, fontWeight: 700, opacity: streakOpacity(streak), lineHeight: 1 }}>
                       {streakText(streak)}
                     </div>
                   );

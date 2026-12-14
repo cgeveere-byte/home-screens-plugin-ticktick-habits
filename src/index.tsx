@@ -3,7 +3,7 @@ import { icons as lucideIcons } from 'lucide-react';
 import { hostFrameStyle } from './host-style';
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.57';
+const VERSION = '1.0.58';
 
 const DAY_MAP = { SU: 0, MO: 1, TU: 2, WE: 3, TH: 4, FR: 5, SA: 6 };
 
@@ -321,6 +321,33 @@ function classifyCheck(c) {
   return 'none';
 }
 
+function complementaryColor(color) {
+  const raw = String(color || '').trim().replace('#', '');
+  const full = raw.length === 3 ? raw.split('').map((c) => c + c).join('') : raw;
+  if (!/^[0-9a-fA-F]{6}$/.test(full)) return '#f59e0b';
+  const r = parseInt(full.slice(0, 2), 16) / 255;
+  const g = parseInt(full.slice(2, 4), 16) / 255;
+  const b = parseInt(full.slice(4, 6), 16) / 255;
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const l = (max + min) / 2;
+  let h = 0;
+  let s = 0;
+  if (max !== min) {
+    const d = max - min;
+    s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+    if (max === r) h = (g - b) / d + (g < b ? 6 : 0);
+    else if (max === g) h = (b - r) / d + 2;
+    else h = (r - g) / d + 4;
+    h /= 6;
+  }
+  h = (h + 0.5) % 1;
+  const hue = h * 360;
+  const sat = Math.round(Math.min(1, s * 1.05) * 100);
+  const light = Math.round(Math.min(0.72, Math.max(0.42, l)) * 100);
+  return `hsl(${Math.round(hue)}, ${sat}%, ${light}%)`;
+}
+
 function isLightColor(color) {
   const raw = String(color || '').trim();
   const hex = raw.replace('#', '');
@@ -360,6 +387,8 @@ function StatusBox({ state, size = 28, color, fill = false, letter = '', icon: i
   const px = Number(size) || 28;
   const iconSize = Math.round(px * 0.55);
   const icon = iconOverride || (state === 'done' ? 'check' : state === 'miss' ? 'x' : '');
+  const sparkle = icon === 'sparkles';
+  const glyphColor = sparkle ? complementaryColor(accent) : markColor;
   return (
     <span
       onClick={onClick}
@@ -384,8 +413,13 @@ function StatusBox({ state, size = 28, color, fill = false, letter = '', icon: i
       }}
     >
       {icon ? (
-        <span style={{ width: fill ? '55%' : iconSize, height: fill ? '55%' : iconSize, display: 'flex' }}>
-          <LucideMark name={icon} color={markColor} size={iconSize} fill={fill} strokeWidth={3.25} />
+        <span style={{
+          width: fill ? '55%' : iconSize,
+          height: fill ? '55%' : iconSize,
+          display: 'flex',
+          animation: sparkle ? 'sparkleShimmer 2.4s ease-in-out infinite' : undefined,
+        }}>
+          <LucideMark name={icon} color={glyphColor} size={iconSize} fill={fill} strokeWidth={3.25} />
         </span>
       ) : letter ? (
         <span style={{ fontSize: fill ? '62cqw' : Math.round(px * 0.42), lineHeight: 1, opacity: 0.7, fontWeight: 600 }}>{letter}</span>
@@ -820,6 +854,10 @@ export default function TickTickHabits({ config = {}, style = {} }) {
       }}
     >
       <style>{`
+        @keyframes sparkleShimmer {
+          0%, 100% { opacity: 0.72; filter: brightness(0.95); }
+          50% { opacity: 1; filter: brightness(1.45); }
+        }
         @keyframes streakFanfare {
           0%, 100% { transform: scale(1); filter: brightness(1) drop-shadow(0 0 6px rgba(255,255,255,0.7)); }
           50% { transform: scale(1.12); filter: brightness(1.4) drop-shadow(0 0 18px rgba(255,255,255,1)); }

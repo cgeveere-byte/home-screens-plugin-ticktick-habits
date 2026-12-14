@@ -1,7 +1,7 @@
 {
   "id": "ticktick-habits",
   "name": "TickTick Habits",
-  "version": "1.0.64",
+  "version": "1.0.65",
   "description": "Today's TickTick habits: done and still due.",
   "author": "You",
   "license": "MIT",
@@ -44,7 +44,7 @@
     {
       "key": "api_token",
       "label": "TickTick API Token",
-      "description": "From TickTick web: Avatar → Settings → Account → API Token",
+      "description": "From TickTick web: Avatar \u2192 Settings \u2192 Account \u2192 API Token",
       "required": true,
       "placeholder": "tp_..."
     }
@@ -76,7 +76,7 @@
       "sections": {
         "type": "string",
         "title": "Sections to show",
-        "description": "Comma = OR. Prefix - or ! to exclude (NOT). Use + or & for AND. Partial match. Empty shows all. Examples: Morning Stack, Productivity · -Personal · Morning+Stack",
+        "description": "Comma = OR. Prefix - or ! to exclude (NOT). Use + or & for AND. Partial match. Empty shows all. Examples: Morning Stack, Productivity \u00b7 -Personal \u00b7 Morning+Stack",
         "default": ""
       },
       "showDone": {
@@ -155,7 +155,10 @@
         "default": 7,
         "minimum": 1,
         "maximum": 31,
-        "ui:showWhen": { "field": "layout", "equals": "grid" }
+        "ui:showWhen": {
+          "field": "layout",
+          "equals": "grid"
+        }
       },
       "gridRows": {
         "type": "integer",
@@ -164,16 +167,28 @@
         "default": 1,
         "minimum": 1,
         "maximum": 2,
-        "ui:showWhen": { "field": "layout", "equals": "grid" }
+        "ui:showWhen": {
+          "field": "layout",
+          "equals": "grid"
+        }
       },
       "gridDirection": {
         "type": "string",
         "title": "Grid: direction",
         "description": "LTR puts the icon on the left. RTL is the mirror, icon on the right. The box nearest the icon is always today.",
-        "enum": ["ltr", "rtl"],
-        "enumNames": ["Left to right", "Right to left"],
+        "enum": [
+          "ltr",
+          "rtl"
+        ],
+        "enumNames": [
+          "Left to right",
+          "Right to left"
+        ],
         "default": "ltr",
-        "ui:showWhen": { "field": "layout", "equals": "grid" }
+        "ui:showWhen": {
+          "field": "layout",
+          "equals": "grid"
+        }
       },
       "gridHabits": {
         "type": "string",
@@ -181,7 +196,10 @@
         "description": "One habit name per line, in the order to show. Applied after Sections to show. Empty shows every habit that passed the section filter.",
         "default": "",
         "ui:widget": "textarea",
-        "ui:showWhen": { "field": "layout", "equals": "grid" }
+        "ui:showWhen": {
+          "field": "layout",
+          "equals": "grid"
+        }
       },
       "gridColors": {
         "type": "string",
@@ -189,7 +207,10 @@
         "description": "One color per line, matching habit order. Or Name: #hex. A blank line keeps the default.",
         "default": "",
         "ui:widget": "textarea",
-        "ui:showWhen": { "field": "layout", "equals": "grid" }
+        "ui:showWhen": {
+          "field": "layout",
+          "equals": "grid"
+        }
       },
       "gridIcons": {
         "type": "string",
@@ -197,7 +218,10 @@
         "description": "One Lucide icon name per line, matching habit order. Or Name: icon. Custom icons: bed-number-2.",
         "default": "",
         "ui:widget": "textarea",
-        "ui:showWhen": { "field": "layout", "equals": "grid" }
+        "ui:showWhen": {
+          "field": "layout",
+          "equals": "grid"
+        }
       },
       "gridIconSize": {
         "type": "number",
@@ -208,7 +232,10 @@
         "maximum": 3,
         "ui:widget": "slider",
         "ui:step": 0.05,
-        "ui:showWhen": { "field": "layout", "equals": "grid" }
+        "ui:showWhen": {
+          "field": "layout",
+          "equals": "grid"
+        }
       },
       "gridBoxSize": {
         "type": "number",
@@ -219,7 +246,10 @@
         "maximum": 3,
         "ui:widget": "slider",
         "ui:step": 0.05,
-        "ui:showWhen": { "field": "layout", "equals": "grid" }
+        "ui:showWhen": {
+          "field": "layout",
+          "equals": "grid"
+        }
       },
       "gridVSpacing": {
         "type": "number",
@@ -230,7 +260,10 @@
         "maximum": 3,
         "ui:widget": "slider",
         "ui:step": 0.05,
-        "ui:showWhen": { "field": "layout", "equals": "grid" }
+        "ui:showWhen": {
+          "field": "layout",
+          "equals": "grid"
+        }
       },
       "gridHSpacing": {
         "type": "number",
@@ -241,22 +274,43 @@
         "maximum": 3,
         "ui:widget": "slider",
         "ui:step": 0.05,
-        "ui:showWhen": { "field": "layout", "equals": "grid" }
+        "ui:showWhen": {
+          "field": "layout",
+          "equals": "grid"
+        }
       },
       "gridTiltHeaders": {
         "type": "boolean",
         "title": "Grid: tilt day headers",
-        "description": "Rotate TOD / YST / weekday labels 45° up-right so the grid can be tighter.",
+        "description": "Rotate TOD / YST / weekday labels 45\u00b0 up-right so the grid can be tighter.",
         "default": true,
-        "ui:showWhen": { "field": "layout", "equals": "grid" }
+        "ui:showWhen": {
+          "field": "layout",
+          "equals": "grid"
+        }
       },
       "gridShowNames": {
         "type": "boolean",
         "title": "Grid: show habit names",
         "description": "Temporary. Shows the name beside the icon so you can match icons.",
         "default": false,
-        "ui:showWhen": { "field": "layout", "equals": "grid" }
+        "ui:showWhen": {
+          "field": "layout",
+          "equals": "grid"
+        }
       }
     }
+  },
+  "defaultStyle": {
+    "borderRadius": 12,
+    "padding": 16,
+    "borderWidth": 1,
+    "borderColor": "rgba(255, 255, 255, 0.15)",
+    "backgroundColor": "rgba(0, 0, 0, 0.4)",
+    "backdropBlur": 12,
+    "shadowSize": 8,
+    "textColor": "#ffffff",
+    "fontSize": 12,
+    "fontFamily": "inter"
   }
 }

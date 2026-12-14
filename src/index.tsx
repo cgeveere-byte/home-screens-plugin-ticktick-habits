@@ -3,7 +3,7 @@ import { icons as lucideIcons } from 'lucide-react';
 import { hostFrameStyle } from './host-style';
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.62';
+const VERSION = '1.0.63';
 
 const DAY_MAP = { SU: 0, MO: 1, TU: 2, WE: 3, TH: 4, FR: 5, SA: 6 };
 
@@ -309,14 +309,18 @@ function linesOf(raw) {
   return String(raw || '').replace(/\r/g, '').split('\n');
 }
 
-function classifyCheck(c) {
+function classifyCheck(c, habitGoal = 0) {
   if (!c) return 'none';
   const status = Number(c.status);
   const value = Number(c.value || 0);
-  const goal = Number(c.goal || 0);
+  const goal = Number(c.goal || 0) || Number(habitGoal || 0);
   if (status === 2) return 'done';
   if (status === 1) return 'miss';
-  if (goal > 0 && value >= goal) return 'done';
+  if (goal > 1) {
+    if (value >= goal) return 'done';
+    if (value > 0) return 'partial';
+    return 'none';
+  }
   if (value > 0) return 'done';
   return 'none';
 }
@@ -378,9 +382,11 @@ const RefreshCwIcon = ({ size = 12, style = {} }) => (
   </svg>
 );
 
-function StatusBox({ state, size = 28, color, fill = false, letter = '', icon: iconOverride = '', onClick }) {
+function StatusBox({ state, size = 28, color, fill = false, letter = '', icon: iconOverride = '', progress = null, onClick }) {
   const accent = color || 'currentColor';
   const light = isLightColor(accent);
+  const half = progress && progress.half;
+  const fraction = progress && progress.fraction;
   const markColor = state === 'done'
     ? (light ? '#1c1917' : '#fff')
     : state === 'miss' ? '#f87171' : accent;
@@ -391,6 +397,11 @@ function StatusBox({ state, size = 28, color, fill = false, letter = '', icon: i
   const numbered = icon.startsWith('number-');
   const glyphColor = sparkle ? complementaryColor(accent) : markColor;
   const markSize = numbered ? '100%' : (fill ? '55%' : iconSize);
+  const background = state === 'done'
+    ? accent
+    : half
+      ? `linear-gradient(to top right, ${accent} 50%, transparent 50%)`
+      : 'transparent';
   return (
     <span
       onClick={onClick}
@@ -408,14 +419,16 @@ function StatusBox({ state, size = 28, color, fill = false, letter = '', icon: i
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        background: state === 'done' ? accent : 'transparent',
+        background,
         color: markColor,
         overflow: 'hidden',
         animation: sparkle ? 'sparkleBoxShimmer 3.2s ease-in-out infinite' : undefined,
         cursor: onClick ? 'pointer' : undefined,
       }}
     >
-      {icon ? (
+      {fraction ? (
+        <span style={{ fontSize: fill ? '34cqw' : Math.round(px * 0.28), lineHeight: 1, fontWeight: 700, color: accent }}>{fraction}</span>
+      ) : icon ? (
         <span style={{
           width: markSize,
           height: markSize,
@@ -520,6 +533,7 @@ export default function TickTickHabits({ config = {}, style = {} }) {
       let checkinMap = {};
       let weekCount = {};
       const byDay = {};
+      const progress = {};
       const lookback = Math.max(40, Number(gridDays) || 7);
       const historyFrom = stampPlusDays(stamp, -(lookback - 1));
 
@@ -551,6 +565,8 @@ export default function TickTickHabits({ config = {}, style = {} }) {
             const kind = classifyCheck(c);
             if (hid && cs) {
               if (!byDay[hid]) byDay[hid] = {};
+              if (!progress[hid]) progress[hid] = {};
+              progress[hid][cs] = { value: Number(c.value || 0), goal: Number(c.goal || 0) };
               if (kind !== 'none') byDay[hid][cs] = kind;
             }
             if (!isCompleteCheck(c)) return;
@@ -585,7 +601,19 @@ export default function TickTickHabits({ config = {}, style = {} }) {
 
       active.forEach((h) => {
         const todayCheck = checkinMap[h.id];
-        const doneToday = !!todayCheck;
+        const goal = Number(h.goal || 1);
+        const dayProgress = {};
+        const daysForHabit = progress[h.id] || {};
+        Object.keys(daysForHabit).forEach((cs) => {
+          const p = daysForHabit[cs];
+          const g = p.goal > 0 ? p.goal : goal;
+          const value = p.value;
+          dayProgress[cs] = { value, goal: g };
+          if (!byDay[h.id]) byDay[h.id] = {};
+          if (g > 1 && value > 0 && value < g) byDay[h.id][cs] = 'partial';
+          else if (value >= g && value > 0 && byDay[h.id][cs] !== 'miss') byDay[h.id][cs] = 'done';
+        });
+        const doneToday = (byDay[h.id] && byDay[h.id][stamp]) === 'done';
         const days = [];
         for (let i = 14; i >= 1; i--) days.push(stampPlusDays(stamp, -i));
         const history = days.map((s) => (byDay[h.id] && byDay[h.id][s]) || 'none');
@@ -611,6 +639,7 @@ export default function TickTickHabits({ config = {}, style = {} }) {
           doneToday,
           history,
           dayMap: (byDay[h.id] && { ...byDay[h.id] }) || {},
+          dayProgress,
           streak,
           todayState,
         };
@@ -939,11 +968,17 @@ export default function TickTickHabits({ config = {}, style = {} }) {
                   const boxes = ordered.map((offset) => {
                     const s = stampPlusDays(stamp, -offset);
                     const state = (item.dayMap && item.dayMap[s]) || (offset === 0 ? item.todayState : 'none') || 'none';
+                    const prog = (item.dayProgress && item.dayProgress[s]) || null;
+                    const progressView = state === 'partial' && prog
+                      ? (Number(prog.goal) === 2 && Number(prog.value) === 1
+                        ? { half: true }
+                        : { fraction: `${prog.value}/${prog.goal}` })
+                      : null;
                     const mark = state === 'done' ? streakMark(streakEnding(item.dayMap, stamp, offset)) : '';
                     return (
                       <div key={offset} style={{ flex: '1 1 0', maxWidth: boxPx, minWidth: 0, display: 'flex', justifyContent: 'center', overflow: 'visible' }}>
                         <div style={{ width: '100%', minWidth: 0, aspectRatio: '1', containerType: 'size', overflow: 'visible' }}>
-                          <StatusBox state={state} color={accent} fill icon={mark} />
+                          <StatusBox state={state} color={accent} fill icon={mark} progress={progressView} />
                         </div>
                       </div>
                     );

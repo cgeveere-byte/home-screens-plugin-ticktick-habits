@@ -3,7 +3,7 @@ import { icons as lucideIcons } from 'lucide-react';
 import { hostFrameStyle } from './host-style';
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.58';
+const VERSION = '1.0.59';
 
 const DAY_MAP = { SU: 0, MO: 1, TU: 2, WE: 3, TH: 4, FR: 5, SA: 6 };
 
@@ -408,18 +408,23 @@ function StatusBox({ state, size = 28, color, fill = false, letter = '', icon: i
         justifyContent: 'center',
         background: state === 'done' ? accent : 'transparent',
         color: markColor,
-        overflow: 'hidden',
+        overflow: sparkle ? 'visible' : 'hidden',
+        position: sparkle ? 'relative' : undefined,
         cursor: onClick ? 'pointer' : undefined,
       }}
     >
       {icon ? (
         <span style={{
-          width: fill ? '55%' : iconSize,
-          height: fill ? '55%' : iconSize,
+          width: sparkle ? '78%' : (fill ? '55%' : iconSize),
+          height: sparkle ? '78%' : (fill ? '55%' : iconSize),
           display: 'flex',
+          position: sparkle ? 'absolute' : undefined,
+          top: sparkle ? '-22%' : undefined,
+          right: sparkle ? '-22%' : undefined,
           animation: sparkle ? 'sparkleShimmer 2.4s ease-in-out infinite' : undefined,
+          filter: sparkle ? `drop-shadow(0 0 3px ${glyphColor})` : undefined,
         }}>
-          <LucideMark name={icon} color={glyphColor} size={iconSize} fill={fill} strokeWidth={3.25} />
+          <LucideMark name={icon} color={glyphColor} size={iconSize} fill={fill} strokeWidth={sparkle ? 2.4 : 3.25} />
         </span>
       ) : letter ? (
         <span style={{ fontSize: fill ? '62cqw' : Math.round(px * 0.42), lineHeight: 1, opacity: 0.7, fontWeight: 600 }}>{letter}</span>
@@ -892,7 +897,7 @@ export default function TickTickHabits({ config = {}, style = {} }) {
         const boxPx = Math.round(26 * boxScale);
         const iconCol = gridShowNames ? Math.max(iconPx + 80, 100) : Math.max(iconPx + 4, 24);
         return (
-          <div style={{ flex: 1, minHeight: 0, minWidth: 0, overflowX: 'hidden', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <div style={{ flex: 1, minHeight: 0, minWidth: 0, overflowX: 'hidden', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 10, paddingTop: 8 }}>
             {bands.map((band, bi) => (
               <div key={bi} style={{ display: 'flex', flexDirection: 'column', gap: vGap, minWidth: 0 }}>
                 <div style={{ display: 'flex', alignItems: 'flex-end', gap: 6, minWidth: 0, overflow: 'hidden' }}>
@@ -934,8 +939,8 @@ export default function TickTickHabits({ config = {}, style = {} }) {
                     const state = (item.dayMap && item.dayMap[s]) || (offset === 0 ? item.todayState : 'none') || 'none';
                     const mark = state === 'done' ? streakMark(streakEnding(item.dayMap, stamp, offset)) : '';
                     return (
-                      <div key={offset} style={{ flex: '1 1 0', maxWidth: boxPx, minWidth: 0, display: 'flex', justifyContent: 'center' }}>
-                        <div style={{ width: '100%', minWidth: 0, aspectRatio: '1', containerType: 'size' }}>
+                      <div key={offset} style={{ flex: '1 1 0', maxWidth: boxPx, minWidth: 0, display: 'flex', justifyContent: 'center', overflow: 'visible' }}>
+                        <div style={{ width: '100%', minWidth: 0, aspectRatio: '1', containerType: 'size', overflow: 'visible' }}>
                           <StatusBox state={state} color={accent} fill icon={mark} />
                         </div>
                       </div>
@@ -952,7 +957,7 @@ export default function TickTickHabits({ config = {}, style = {} }) {
                     </div>
                   );
                   return (
-                    <div key={item.id} style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0, overflow: 'hidden' }}>
+                    <div key={item.id} style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0, overflow: 'visible' }}>
                       {rtl ? null : iconEl}
                       <div style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: hGap }}>{boxes}</div>
                       {rtl ? iconEl : null}

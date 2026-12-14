@@ -2,8 +2,20 @@ import React, { useEffect, useState, useRef } from 'react';
 import { icons as lucideIcons } from 'lucide-react';
 import { hostFrameStyle } from './host-style';
 
+const MISMATCH_TTL = 24 * 60 * 60 * 1000;
+const MISMATCH_KEY = 'hs-habits-day-mismatch';
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.72';
+
+function readStoredMismatch() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(MISMATCH_KEY) || 'null');
+    if (!raw || !raw.at || Date.now() - raw.at > MISMATCH_TTL) return null;
+    return raw;
+  } catch {
+    return null;
+  }
+}
+const VERSION = '1.0.73';
 
 const DAY_MAP = { SU: 0, MO: 1, TU: 2, WE: 3, TH: 4, FR: 5, SA: 6 };
 
@@ -511,7 +523,8 @@ export default function TickTickHabits({ config = {}, style = {} }) {
   const [mismatches, setMismatches] = useState({});
   const [dayMismatches, setDayMismatches] = useState({});
   const [picker, setPicker] = useState(null);
-  const saveTimers = useRef({});
+  const mismatchRef = useRef(readStoredMismatch());
+  const mismatchTimer = useRef(null);
 
   const fetchHabits = async () => {
     if (!pluginFetch) return;
@@ -723,7 +736,7 @@ export default function TickTickHabits({ config = {}, style = {} }) {
       });
       const synced = new Date();
       setLastSynced(synced);
-      setError(null);
+      if (!mismatchRef.current) setError(null);
       const cached = readCache(dataKey) || {};
       writeCache(dataKey, {
         ...cached,
@@ -752,6 +765,37 @@ export default function TickTickHabits({ config = {}, style = {} }) {
     }
   };
 
+  const clearMismatch = () => {
+    mismatchRef.current = null;
+    localStorage.removeItem(MISMATCH_KEY);
+    if (mismatchTimer.current) clearTimeout(mismatchTimer.current);
+    setDayMismatches({});
+    setError(null);
+    fetchHabits();
+  };
+
+  const raiseMismatch = (key, message) => {
+    const entry = { at: Date.now(), message, keys: [key] };
+    mismatchRef.current = entry;
+    localStorage.setItem(MISMATCH_KEY, JSON.stringify(entry));
+    setDayMismatches((prev) => ({ ...prev, [key]: true }));
+    setError(message);
+    if (mismatchTimer.current) clearTimeout(mismatchTimer.current);
+    mismatchTimer.current = setTimeout(clearMismatch, MISMATCH_TTL);
+  };
+
+  useEffect(() => {
+    const stored = readStoredMismatch();
+    if (!stored) return;
+    mismatchRef.current = stored;
+    const marks = {};
+    (stored.keys || []).forEach((k) => { marks[k] = true; });
+    setDayMismatches(marks);
+    setError(stored.message);
+    mismatchTimer.current = setTimeout(clearMismatch, MISMATCH_TTL - (Date.now() - stored.at));
+    return () => { if (mismatchTimer.current) clearTimeout(mismatchTimer.current); };
+  }, []);
+
   const verifyDay = async (habitId, stamp, expected) => {
     const key = `${habitId}:${stamp}`;
     try {
@@ -775,14 +819,13 @@ export default function TickTickHabits({ config = {}, style = {} }) {
       const stateOk = landed === expected.state;
       const valueOk = expected.state === 'none' || landedValue === Number(expected.value);
       if (!stateOk || !valueOk) {
-        setDayMismatches((prev) => ({ ...prev, [key]: true }));
-        setError(`Check-in did not land: sent ${expected.state} ${expected.value}, TickTick has ${landed} ${landedValue}`);
+        raiseMismatch(key, `Check-in did not land: sent ${expected.state} ${expected.value}, TickTick has ${landed} ${landedValue}`);
         return;
       }
       setDayMismatches((prev) => { const next = { ...prev }; delete next[key]; return next; });
+      if (mismatchRef.current && !(mismatchRef.current.keys || []).some((k) => k !== key)) clearMismatch();
     } catch (e) {
-      setDayMismatches((prev) => ({ ...prev, [key]: true }));
-      setError(`Could not confirm check-in: ${e.message || e}`);
+      raiseMismatch(key, `Could not confirm check-in: ${e.message || e}`);
     }
   };
 
@@ -793,8 +836,7 @@ export default function TickTickHabits({ config = {}, style = {} }) {
       delete saveTimers.current[key];
       const result = await checkInHabit(habitId, value, { stamp, status, goal });
       if (!result.ok) {
-        setDayMismatches((prev) => ({ ...prev, [key]: true }));
-        setError(result.error || 'Check-in failed');
+        raiseMismatch(key, result.error || 'Check-in failed');
         return;
       }
       await fetchHabits();

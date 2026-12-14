@@ -1,7 +1,7 @@
 {
   "id": "ticktick-habits",
   "name": "TickTick Habits",
-  "version": "1.0.48",
+  "version": "1.0.49",
   "description": "Today's TickTick habits: done and still due.",
   "author": "You",
   "license": "MIT",
@@ -194,7 +194,7 @@
       "gridIcons": {
         "type": "string",
         "title": "Grid: Lucide icons",
-        "description": "One Lucide icon name per line, matching habit order. Or Name: icon. Example: dumbbell",
+        "description": "One Lucide icon name per line, matching habit order. Or Name: icon. Custom icons: bed-number-2.",
         "default": "",
         "ui:widget": "textarea",
         "ui:showWhen": { "field": "layout", "equals": "grid" }

@@ -3,7 +3,7 @@ import { icons as lucideIcons } from 'lucide-react';
 import { hostFrameStyle } from './host-style';
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.48';
+const VERSION = '1.0.49';
 
 const DAY_MAP = { SU: 0, MO: 1, TU: 2, WE: 3, TH: 4, FR: 5, SA: 6 };
 
@@ -186,8 +186,38 @@ function lucideName(raw) {
     .toLowerCase();
 }
 
+const CUSTOM_ICONS = {
+  'bed-number-2': [
+    'M12.495 17H2',
+    'M16.75 14H21a1 1 0 011 1v2a1 1 0 01-1 1h-4a1 1 0 00-1 1v2a1 1 0 001 1h5',
+    'M2 4v16',
+    'M2 8h18a2 2 0 012 2',
+    'M6 8v9',
+  ],
+};
+
 function LucideMark({ name, color, size, fill, strokeWidth = 1.75 }) {
-  const key = lucideName(name).split('-').filter(Boolean).map((p) => p[0].toUpperCase() + p.slice(1)).join('');
+  const raw = lucideName(name);
+  const custom = CUSTOM_ICONS[raw];
+  if (custom) {
+    const px = fill ? '100%' : size;
+    return (
+      <svg
+        width={px}
+        height={px}
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke={color || 'currentColor'}
+        strokeWidth={strokeWidth}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        style={fill ? { width: '100%', height: '100%' } : { flexShrink: 0 }}
+      >
+        {custom.map((d, i) => <path key={i} d={d} />)}
+      </svg>
+    );
+  }
+  const key = raw.split('-').filter(Boolean).map((p) => p[0].toUpperCase() + p.slice(1)).join('');
   const Icon = lucideIcons[key];
   if (!Icon) return null;
   return (

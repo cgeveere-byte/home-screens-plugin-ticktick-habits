@@ -3,7 +3,7 @@ import { icons as lucideIcons } from 'lucide-react';
 import { hostFrameStyle } from './host-style';
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.68';
+const VERSION = '1.0.69';
 
 const DAY_MAP = { SU: 0, MO: 1, TU: 2, WE: 3, TH: 4, FR: 5, SA: 6 };
 
@@ -230,6 +230,17 @@ function streakEnding(dayMap, stamp, offset) {
     else break;
   }
   return n;
+}
+
+function currentStreak(dayMap, stamp) {
+  let start = null;
+  for (let i = 0; i < 40; i++) {
+    const s = stampPlusDays(stamp, -i);
+    const state = dayMap && dayMap[s];
+    if (state === 'done' || state === 'partial') { start = i; break; }
+  }
+  if (start === null || start >= 2) return 0;
+  return streakEnding(dayMap, stamp, start);
 }
 
 function streakMark(n) {
@@ -941,12 +952,14 @@ export default function TickTickHabits({ config = {}, style = {} }) {
         const labelSize = titleFontSize > 0 ? `${titleFontSize}px` : '0.7em';
         const labelHeight = titleFontSize > 0 ? Math.round(titleFontSize * 2.6) : 24;
         const iconCol = gridShowNames ? Math.max(iconPx + 80, 100) : Math.max(iconPx + 4, 24);
+        const streakCol = Math.max(boxPx, 28);
+        const streakText = (n) => (Number.isInteger(n) ? n : n.toFixed(1));
         return (
           <div style={{ flex: 1, minHeight: 0, minWidth: 0, overflowX: 'hidden', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 10, paddingTop: 8 }}>
             {bands.map((band, bi) => (
               <div key={bi} style={{ display: 'flex', flexDirection: 'column', gap: vGap, minWidth: 0 }}>
                 <div style={{ display: 'flex', alignItems: 'flex-end', gap: 6, minWidth: 0, overflow: 'hidden' }}>
-                  {rtl ? null : <div style={{ width: iconCol, flexShrink: 0 }} />}
+                  {rtl ? <div style={{ width: streakCol, flexShrink: 0 }} /> : <div style={{ width: iconCol, flexShrink: 0 }} />}
                   <div style={{ flex: 1, minWidth: 0, display: 'flex', gap: hGap, justifyContent: 'center', overflow: 'hidden' }}>
                     {ordered.map((offset) => (
                       gridTiltHeaders ? (
@@ -973,7 +986,7 @@ export default function TickTickHabits({ config = {}, style = {} }) {
                       )
                     ))}
                   </div>
-                  {rtl ? <div style={{ width: iconCol, flexShrink: 0 }} /> : null}
+                  {rtl ? <div style={{ width: iconCol, flexShrink: 0 }} /> : <div style={{ width: streakCol, flexShrink: 0 }} />}
                 </div>
                 {band.map((item, hi) => {
                   const index = bi * perRow + hi;
@@ -1007,11 +1020,17 @@ export default function TickTickHabits({ config = {}, style = {} }) {
                       )}
                     </div>
                   );
+                  const streak = currentStreak(item.dayMap, stamp);
+                  const streakEl = (
+                    <div style={{ width: streakCol, height: boxPx, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: labelSize, fontWeight: 700, opacity: 0.7, lineHeight: 1 }}>
+                      {streakText(streak)}
+                    </div>
+                  );
                   return (
                     <div key={item.id} style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0, overflow: 'visible' }}>
-                      {rtl ? null : iconEl}
+                      {rtl ? streakEl : iconEl}
                       <div style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: hGap }}>{boxes}</div>
-                      {rtl ? iconEl : null}
+                      {rtl ? iconEl : streakEl}
                     </div>
                   );
                 })}
@@ -1019,7 +1038,7 @@ export default function TickTickHabits({ config = {}, style = {} }) {
             ))}
             {habits.length > 0 && (
               <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0, overflow: 'hidden', marginTop: 2, opacity: 0.7 }}>
-                {rtl ? null : (
+                {rtl ? <div style={{ width: streakCol, flexShrink: 0 }} /> : (
                   <div style={{ width: iconCol, flexShrink: 0, textAlign: 'center', fontSize: labelSize, fontWeight: 700 }}>Σ</div>
                 )}
                 <div style={{ flex: 1, minWidth: 0, display: 'flex', gap: hGap, justifyContent: 'center' }}>
@@ -1039,7 +1058,7 @@ export default function TickTickHabits({ config = {}, style = {} }) {
                 </div>
                 {rtl ? (
                   <div style={{ width: iconCol, flexShrink: 0, textAlign: 'center', fontSize: labelSize, fontWeight: 700 }}>Σ</div>
-                ) : null}
+                ) : <div style={{ width: streakCol, flexShrink: 0 }} />}
               </div>
             )}
             {habits.length === 0 && <div style={{ opacity: 0.6 }}>No habits. List names under Grid: habits.</div>}

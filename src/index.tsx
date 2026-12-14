@@ -3,7 +3,7 @@ import { icons as lucideIcons } from 'lucide-react';
 import { hostFrameStyle } from './host-style';
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.59';
+const VERSION = '1.0.60';
 
 const DAY_MAP = { SU: 0, MO: 1, TU: 2, WE: 3, TH: 4, FR: 5, SA: 6 };
 
@@ -388,7 +388,9 @@ function StatusBox({ state, size = 28, color, fill = false, letter = '', icon: i
   const iconSize = Math.round(px * 0.55);
   const icon = iconOverride || (state === 'done' ? 'check' : state === 'miss' ? 'x' : '');
   const sparkle = icon === 'sparkles';
+  const numbered = icon.startsWith('number-');
   const glyphColor = sparkle ? complementaryColor(accent) : markColor;
+  const markSize = sparkle ? '78%' : numbered ? '100%' : (fill ? '55%' : iconSize);
   return (
     <span
       onClick={onClick}
@@ -415,8 +417,8 @@ function StatusBox({ state, size = 28, color, fill = false, letter = '', icon: i
     >
       {icon ? (
         <span style={{
-          width: sparkle ? '78%' : (fill ? '55%' : iconSize),
-          height: sparkle ? '78%' : (fill ? '55%' : iconSize),
+          width: markSize,
+          height: markSize,
           display: 'flex',
           position: sparkle ? 'absolute' : undefined,
           top: sparkle ? '-22%' : undefined,

@@ -15,7 +15,7 @@ function readStoredMismatch() {
     return null;
   }
 }
-const VERSION = '1.0.75';
+const VERSION = '1.0.76';
 
 const DAY_MAP = { SU: 0, MO: 1, TU: 2, WE: 3, TH: 4, FR: 5, SA: 6 };
 
@@ -823,6 +823,10 @@ export default function TickTickHabits({ config = {}, style = {} }) {
   useEffect(() => {
     const stored = readStoredMismatch();
     if (!stored) return;
+    if (String(stored.message || '').includes('429') || String(stored.message || '').includes('Could not confirm')) {
+      localStorage.removeItem(MISMATCH_KEY);
+      return;
+    }
     mismatchRef.current = stored;
     const marks = {};
     (stored.keys || []).forEach((k) => { marks[k] = true; });
@@ -832,14 +836,23 @@ export default function TickTickHabits({ config = {}, style = {} }) {
     return () => { if (mismatchTimer.current) clearTimeout(mismatchTimer.current); };
   }, []);
 
-  const verifyDay = async (habitId, stamp, expected) => {
+  const verifyDay = async (habitId, stamp, expected, attempt = 0) => {
     const key = `${habitId}:${stamp}`;
     try {
       const res = await pluginFetch('ticktick', {
         url: `https://api.ticktick.com/open/v1/habit/checkins?habitIds=${encodeURIComponent(habitId)}&from=${stamp}&to=${stampPlusDays(stamp, 1)}`,
         secretInjections: { header: { Authorization: 'Bearer {{api_token}}' } },
-        cacheTtlMs: 0,
+        cacheTtlMs: 15000,
       });
+      if (res.status === 429) {
+        if (attempt < 3) {
+          const wait = [8000, 20000, 45000][attempt];
+          setTimeout(() => verifyDay(habitId, stamp, expected, attempt + 1), wait);
+          return;
+        }
+        // Rate limit on the confirm read is not a failed write. Keep the edit, don't pin an error.
+        return;
+      }
       if (!res.ok) throw new Error(`confirm ${res.status}`);
       const data = await res.json();
       const rows = Array.isArray(data) ? data : data && Array.isArray(data.checkins) ? data.checkins : data && typeof data === 'object' ? Object.values(data) : [];
@@ -862,7 +875,9 @@ export default function TickTickHabits({ config = {}, style = {} }) {
       setDayMismatches((prev) => { const next = { ...prev }; delete next[key]; return next; });
       if (mismatchRef.current && !(mismatchRef.current.keys || []).some((k) => k !== key)) clearMismatch();
     } catch (e) {
-      raiseMismatch(key, `Could not confirm check-in: ${e.message || e}`);
+      const msg = String(e.message || e);
+      if (msg.includes('429')) return;
+      raiseMismatch(key, `Could not confirm check-in: ${msg}`);
     }
   };
 
@@ -873,10 +888,10 @@ export default function TickTickHabits({ config = {}, style = {} }) {
       delete saveTimers.current[key];
       const result = await checkInHabit(habitId, value, { stamp, status, goal });
       if (!result.ok) {
+        if (String(result.error || '').includes('429')) return;
         raiseMismatch(key, result.error || 'Check-in failed');
         return;
       }
-      await fetchHabits();
       await verifyDay(habitId, stamp, { state, value, goal });
     }, 10000);
   };

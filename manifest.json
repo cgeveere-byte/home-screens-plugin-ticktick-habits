@@ -1,7 +1,7 @@
 {
   "id": "ticktick-habits",
   "name": "TickTick Habits",
-  "version": "1.0.76",
+  "version": "1.0.77",
   "description": "Today's TickTick habits: done and still due.",
   "author": "You",
   "license": "MIT",
@@ -32,7 +32,8 @@
     "gridVSpacing": 4,
     "gridHSpacing": 8,
     "gridTiltHeaders": true,
-    "gridShowNames": false
+    "gridShowNames": false,
+    "excludeFromPrivacy": false
   },
   "defaultSize": {
     "w": 320,
@@ -240,7 +241,10 @@
         "maximum": 64,
         "ui:widget": "slider",
         "ui:step": 1,
-        "ui:showWhen": { "field": "layout", "equals": "grid" }
+        "ui:showWhen": {
+          "field": "layout",
+          "equals": "grid"
+        }
       },
       "gridBoxSize": {
         "type": "number",
@@ -251,7 +255,10 @@
         "maximum": 72,
         "ui:widget": "slider",
         "ui:step": 1,
-        "ui:showWhen": { "field": "layout", "equals": "grid" }
+        "ui:showWhen": {
+          "field": "layout",
+          "equals": "grid"
+        }
       },
       "gridVSpacing": {
         "type": "number",
@@ -262,7 +269,10 @@
         "maximum": 32,
         "ui:widget": "slider",
         "ui:step": 1,
-        "ui:showWhen": { "field": "layout", "equals": "grid" }
+        "ui:showWhen": {
+          "field": "layout",
+          "equals": "grid"
+        }
       },
       "gridHSpacing": {
         "type": "number",
@@ -273,7 +283,10 @@
         "maximum": 32,
         "ui:widget": "slider",
         "ui:step": 1,
-        "ui:showWhen": { "field": "layout", "equals": "grid" }
+        "ui:showWhen": {
+          "field": "layout",
+          "equals": "grid"
+        }
       },
       "gridTiltHeaders": {
         "type": "boolean",
@@ -294,6 +307,14 @@
           "field": "layout",
           "equals": "grid"
         }
+      },
+      "excludeFromPrivacy": {
+        "type": "boolean",
+        "title": "Exclude from text privacy",
+        "description": "Keep this module's text visible when Text Privacy is hiding the display.",
+        "default": false,
+        "ui:widget": "toggle",
+        "ui:group": "Privacy"
       }
     }
   },

@@ -15,7 +15,7 @@ function readStoredMismatch() {
     return null;
   }
 }
-const VERSION = '1.0.76';
+const VERSION = '1.0.77';
 
 const DAY_MAP = { SU: 0, MO: 1, TU: 2, WE: 3, TH: 4, FR: 5, SA: 6 };
 
@@ -496,7 +496,7 @@ function StatusBox({ state, size = 28, color, fill = false, letter = '', icon: i
   );
 }
 
-export default function TickTickHabits({ config = {}, style = {} }) {
+function TickTickHabits({ config = {}, style = {} }) {
   const {
     title = 'Habits',
     titleFontSize = 0,
@@ -1504,3 +1504,17 @@ export default function TickTickHabits({ config = {}, style = {} }) {
     </div>
   );
 }
+
+export default function TickTickHabitsPrivacyGate(props: any) {
+  const keep = props?.config?.excludeFromPrivacy === true;
+  return (
+    <div
+      data-plugin-version={VERSION}
+      style={{ display: 'contents' }}
+      {...(keep ? { 'data-hs-privacy-keep': '' } : {})}
+    >
+      <TickTickHabits {...props} />
+    </div>
+  );
+}
+
